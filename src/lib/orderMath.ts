@@ -73,7 +73,7 @@ export function stopAllocations(form: OrderForm): Record<string, number>[] {
 
 export type FormErrors = Record<string, string>
 
-export function validate(form: OrderForm, products: ProductLite[]): FormErrors {
+export function validate(form: OrderForm, products: ProductLite[], now = new Date()): FormErrors {
   const e: FormErrors = {}
   const byId = new Map(products.map((p) => [p.id, p]))
 
@@ -83,6 +83,7 @@ export function validate(form: OrderForm, products: ProductLite[]): FormErrors {
   }
 
   if (!form.dueDate || !form.dueTime) e.due = 'Set a due date and time'
+  else if (isPastDue(form.dueDate, form.dueTime, now)) e.due = 'The due date and time is in the past'
 
   const items = mergedItems(form.items)
   if (items.length === 0) e.items = 'Add at least one item'

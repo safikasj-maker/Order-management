@@ -52,6 +52,9 @@ describe('validate', () => {
     expect(validate(base({ items: [{ productId: 'old', quantity: 1 }] }), products).items).toBeTruthy()
     expect(validate(base({ items: [{ productId: 'cake', quantity: 0 }] }), products).items).toBeTruthy()
   })
+  it('rejects a due date in the past', () => {
+    expect(validate(base({ dueDate: '2020-01-01' }), products).due).toBe('The due date and time is in the past')
+  })
   it('rejects a discount bigger than the total', () => {
     expect(validate(base({ discount: '500' }), products).discount).toBeTruthy()
   })

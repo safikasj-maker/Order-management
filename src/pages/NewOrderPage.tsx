@@ -9,7 +9,7 @@ import { useToast } from '../components/Toast'
 import { Button, Card } from '../components/ui'
 import { formatMoney, formatPhone, PAYMENT_METHODS } from '../lib/format'
 import {
-  buildPayload, computeTotals, emptyForm, emptyStop, isPastDue, mergedItems, validate, type FormStop, type OrderForm,
+  buildPayload, computeTotals, emptyForm, emptyStop, mergedItems, validate, type FormStop, type OrderForm,
 } from '../lib/orderMath'
 import { useUnsavedChangesWarning } from '../lib/useUnsavedChanges'
 
@@ -109,7 +109,6 @@ export default function NewOrderPage() {
         </SelectField>
         <TextField label="Due date" type="date" value={form.dueDate} error={show('due')} onChange={(e) => patch({ dueDate: e.target.value })} />
         <TextField label="Due time" type="time" value={form.dueTime} onChange={(e) => patch({ dueTime: e.target.value })} />
-        {isPastDue(form.dueDate, form.dueTime) && <p role="status" className="muted">Warning: this date and time is in the past.</p>}
 
         {form.orderType === 'delivery' && form.stops.map((s, i) => (
           <fieldset key={i} className="stop">
