@@ -81,3 +81,37 @@ export function useUnassignStop() {
     onSuccess: () => refresh(qc),
   })
 }
+
+// ───────── driver side ─────────
+
+export type MyStop = Tables<'order_stops'> & {
+  orders: { order_no: number; status: Enums<'order_status'>; due_at: string | null; payment_status: Enums<'payment_status'>; notes: string | null }
+  stop_items: { quantity: number; order_items: { product_name: string } | null }[]
+}
+
+/** The signed-in driver's stops. Row-level security limits this to their own; the filter is belt and braces. */
+export function useMyStops(driverId: string | undefined) {
+  return useQuery({
+    queryKey: ['deliveries', 'mine', driverId],
+    enabled: !!driverId,
+    queryFn: async () => {
+      const res = await supabase.from('order_stops')
+        .select('*, orders!inner(order_no, status, due_at, payment_status, notes), stop_items(quantity, order_items(product_name))')
+        .eq('driver_id', driverId!)
+        .neq('orders.status', 'cancelled')
+        .order('slot_start', { ascending: true, nullsFirst: false })
+        .limit(300)
+      if (res.error) throw res.error
+      return res.data as unknown as MyStop[]
+    },
+  })
+}
+
+export function useChangeStopStatus() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { stopId: string; status: StopStatus; reason?: string }) =>
+      unwrap(await supabase.rpc('change_stop_status', { p_stop_id: v.stopId, p_new: v.status, p_reason: v.reason })),
+    onSettled: () => refresh(qc),
+  })
+}

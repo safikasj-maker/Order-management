@@ -79,3 +79,14 @@ fieldset.stop{border:1px solid var(--line);border-radius:var(--radius-lg);paddin
 .alert-danger{color:var(--danger);border:1px solid var(--danger);border-radius:var(--radius-lg);padding:var(--space-3) var(--space-4);margin:0 0 var(--space-4);font-weight:600}
 .table tr.row-failed{background:color-mix(in srgb, var(--danger) 10%, transparent)}
 .table select{height:36px;border:1px solid var(--line);border-radius:var(--radius-pill);padding:0 var(--space-3);background:var(--card);color:var(--ink);font:400 14px var(--font-sans)}
+
+/* Driver stop cards (mobile first) */
+.stack{display:grid;gap:var(--space-3)}
+.tabs{display:flex;gap:var(--space-2);margin-bottom:var(--space-4);flex-wrap:wrap}
+.stop-card{display:grid;gap:var(--space-2)}
+.stop-card p{margin:0}
+.stop-card__head{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2)}
+.stop-card__when{font-weight:700}
+.stop-card__links,.stop-card__actions{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.stop-card__items{margin:0;padding-left:var(--space-4)}
+.stop-card .fd-btn{min-height:44px}

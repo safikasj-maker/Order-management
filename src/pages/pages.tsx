@@ -10,7 +10,6 @@ const Page = ({ title, note }: { title: string; note: string }) => (
 )
 
 export const AdminDashboard = () => <Page title="Dashboard" note="Admin landing: today's orders, unpaid count." />
-export const MyDeliveries = () => <Page title="My Deliveries" note="Driver landing." />
 
 /** Shown inside the app layout when a signed-in user opens a page their role can't use. */
 export const NoAccess = () => (
