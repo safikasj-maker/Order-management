@@ -110,7 +110,7 @@ select pg_temp.check('staff: sees products',   pg_temp.cnt('select 1 from public
 select pg_temp.check('staff: sees profiles (for dispatch)', pg_temp.cnt('select 1 from public.profiles') >= 6);
 select pg_temp.check('staff: can add customer', pg_temp.dml($$insert into public.customers (name, phone) values ('N', '60120000002')$$) = 1);
 select pg_temp.check('staff: cannot edit orders directly (must use update_order)',   pg_temp.dml($$update public.orders set notes = 'n'$$) = 0);
-select pg_temp.check('staff: can assign driver',pg_temp.dml($$update public.order_stops set driver_id = 'a0000000-0000-0000-0000-000000000004' where id = 'f0000000-0000-0000-0000-000000000002'$$) = 1);
+select pg_temp.check('staff: cannot update stops directly (must use assign_stop)',pg_temp.dml($$update public.order_stops set driver_id = 'a0000000-0000-0000-0000-000000000004' where id = 'f0000000-0000-0000-0000-000000000002'$$) = 0);
 select pg_temp.check('staff: cannot insert payments directly (must use record_payment)', pg_temp.dml($$insert into public.payments (order_id, amount, received_by) values ('d0000000-0000-0000-0000-000000000001', 5, 'a0000000-0000-0000-0000-000000000002')$$) = -1);
 select pg_temp.check('staff: cannot write events directly', pg_temp.dml($$insert into public.order_events (order_id, actor_id, event_type) values ('d0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002', 'edited')$$) = -1);
 select pg_temp.check('staff: cannot log event as someone else', pg_temp.dml($$insert into public.order_events (order_id, actor_id, event_type) values ('d0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'edited')$$) = -1);
@@ -132,10 +132,10 @@ select pg_temp.check('driver: no products',  pg_temp.cnt('select 1 from public.p
 select pg_temp.check('driver: no payments',  pg_temp.cnt('select 1 from public.payments') = 0);
 select pg_temp.check('driver: no events',    pg_temp.cnt('select 1 from public.order_events') = 0);
 select pg_temp.check('driver: sees only own profile', pg_temp.cnt('select 1 from public.profiles') = 1);
-select pg_temp.check('driver: can update own stop status', pg_temp.dml($$update public.order_stops set status = 'out_for_delivery' where id = 'f0000000-0000-0000-0000-000000000001'$$) = 1);
+select pg_temp.check('driver: cannot update stops directly (must use change_stop_status)', pg_temp.dml($$update public.order_stops set status = 'out_for_delivery' where id = 'f0000000-0000-0000-0000-000000000001'$$) = 0);
 select pg_temp.check('driver: cannot update another driver''s stop', pg_temp.dml($$update public.order_stops set status = 'delivered' where id = 'f0000000-0000-0000-0000-000000000002'$$) = 0);
-select pg_temp.check('driver: cannot change stop address', pg_temp.dml($$update public.order_stops set address = 'elsewhere' where id = 'f0000000-0000-0000-0000-000000000001'$$) = -1);
-select pg_temp.check('driver: cannot reassign own stop',   pg_temp.dml($$update public.order_stops set driver_id = 'a0000000-0000-0000-0000-000000000004' where id = 'f0000000-0000-0000-0000-000000000001'$$) = -1);
+select pg_temp.check('driver: cannot change stop address', pg_temp.dml($$update public.order_stops set address = 'elsewhere' where id = 'f0000000-0000-0000-0000-000000000001'$$) = 0);
+select pg_temp.check('driver: cannot reassign own stop',   pg_temp.dml($$update public.order_stops set driver_id = 'a0000000-0000-0000-0000-000000000004' where id = 'f0000000-0000-0000-0000-000000000001'$$) = 0);
 select pg_temp.check('driver: cannot create orders',  pg_temp.dml($$insert into public.orders (customer_id, order_type) values ('c0000000-0000-0000-0000-000000000001', 'pickup')$$) = -1);
 select pg_temp.check('driver: cannot edit orders',    pg_temp.dml($$update public.orders set notes = 'x'$$) = 0);
 select pg_temp.check('driver: cannot change own role',pg_temp.dml($$update public.profiles set role = 'admin' where id = 'a0000000-0000-0000-0000-000000000003'$$) = 0);

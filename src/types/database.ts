@@ -456,6 +456,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      change_stop_status: {
+        Args: { p_stop_id: string; p_new: Database["public"]["Enums"]["stop_status"]; p_reason?: string }
+        Returns: Json
+      }
+      assign_stop: {
+        Args: { p_stop_id: string; p_driver_id: string; p_override?: boolean }
+        Returns: Json
+      }
+      unassign_stop: {
+        Args: { p_stop_id: string }
+        Returns: undefined
+      }
       record_payment: {
         Args: { p_order_id: string; p_amount: number; p_method: string }
         Returns: Json
