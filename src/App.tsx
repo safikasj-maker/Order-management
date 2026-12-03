@@ -4,6 +4,7 @@ import { AdminDashboard, MyDeliveries, NoAccess, OrdersToday } from './pages/pag
 import { ForgotPassword, Login, ResetPassword } from './pages/auth'
 import ProductsPage from './pages/admin/ProductsPage'
 import UsersPage from './pages/admin/UsersPage'
+import NewOrderPage from './pages/NewOrderPage'
 import CustomersPage from './pages/admin/CustomersPage'
 import { landingPath, useAuth } from './auth/AuthProvider'
 import { Loading, RequireAuth, RequireRole } from './auth/guards'
@@ -32,6 +33,7 @@ export default function App() {
           </Route>
           <Route element={<RequireRole roles={['admin', 'staff']} />}>
             <Route path="/orders" element={<OrdersToday />} />
+            <Route path="/orders/new" element={<NewOrderPage />} />
             <Route path="/customers" element={<CustomersPage />} />
           </Route>
           <Route element={<RequireRole roles={['driver']} />}>

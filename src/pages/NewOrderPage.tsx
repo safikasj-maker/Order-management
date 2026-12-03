@@ -1,0 +1,191 @@
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { useCreateOrder } from '../api/orders'
+import { useCustomers, type Customer } from '../api/customers'
+import { useProducts } from '../api/products'
+import { errorMessage } from '../api/errors'
+import { MoneyField, SelectField, TextAreaField, TextField } from '../components/forms'
+import { useToast } from '../components/Toast'
+import { Button, Card } from '../components/ui'
+import { formatMoney, formatPhone, PAYMENT_METHODS } from '../lib/format'
+import {
+  buildPayload, computeTotals, emptyForm, emptyStop, isPastDue, mergedItems, validate, type FormStop, type OrderForm,
+} from '../lib/orderMath'
+import { useUnsavedChangesWarning } from '../lib/useUnsavedChanges'
+
+export default function NewOrderPage() {
+  const navigate = useNavigate()
+  const toast = useToast()
+  const products = useProducts()
+  const create = useCreateOrder()
+  const [form, setForm] = useState<OrderForm>(emptyForm)
+  const [dirty, setDirty] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const [serverError, setServerError] = useState<string | null>(null)
+  const [lookup, setLookup] = useState('')
+  const matches = useCustomers(lookup.trim().length >= 3 ? lookup : '\u0000')
+  useUnsavedChangesWarning(dirty)
+
+  const all = useMemo(() => products.data ?? [], [products.data])
+  const active = all.filter((p) => p.active)
+  const errors = validate(form, all)
+  const show = (k: string) => (submitted ? errors[k] : undefined)
+  const totals = computeTotals(form.items, all, form.deliveryFee, form.discount)
+  const lines = mergedItems(form.items)
+
+  function patch(p: Partial<OrderForm>) { setDirty(true); setForm((f) => ({ ...f, ...p })) }
+  function patchStop(i: number, p: Partial<FormStop>) {
+    patch({ stops: form.stops.map((s, idx) => (idx === i ? { ...s, ...p } : s)) })
+  }
+  function pick(c: Customer) {
+    setLookup('')
+    patch({ customerId: c.id, customerName: c.name, customerPhone: c.phone, customerAddress: c.address ?? '', updateCustomer: false })
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setSubmitted(true); setServerError(null)
+    if (Object.keys(errors).length) return
+    try {
+      const res = await create.mutateAsync(buildPayload(form))
+      setDirty(false)
+      toast.success(`Order #${res.order_no} saved`)
+      navigate('/orders')
+    } catch (err) { setServerError(errorMessage(err)) }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <div className="page-head"><h1>New order</h1></div>
+
+      <Card>
+        <h2>Customer</h2>
+        {form.customerId ? (
+          <>
+            <p><strong>{form.customerName}</strong> · {formatPhone(form.customerPhone)}</p>
+            <label className="check">
+              <input type="checkbox" checked={form.updateCustomer} onChange={(e) => patch({ updateCustomer: e.target.checked })} />
+              {' '}Edit this customer's details
+            </label>
+            {form.updateCustomer && (
+              <>
+                <TextField label="Name" value={form.customerName} onChange={(e) => patch({ customerName: e.target.value })} />
+                <TextField label="Phone" value={form.customerPhone} onChange={(e) => patch({ customerPhone: e.target.value })} />
+                <TextField label="Address" value={form.customerAddress} onChange={(e) => patch({ customerAddress: e.target.value })} />
+              </>
+            )}
+            <Button type="button" variant="ghost" small onClick={() => patch({ customerId: null, customerName: '', customerPhone: '', customerAddress: '', updateCustomer: false })}>
+              Choose a different customer
+            </Button>
+          </>
+        ) : (
+          <>
+            <TextField label="Find a customer by phone or name" value={lookup} placeholder="e.g. 012-345 6789"
+              onChange={(e) => setLookup(e.target.value)} />
+            {lookup.trim().length >= 3 && (matches.data ?? []).length > 0 && (
+              <ul className="pick-list">
+                {(matches.data ?? []).slice(0, 5).map((c) => (
+                  <li key={c.id}>
+                    <Button type="button" variant="quiet" small onClick={() => pick(c)}>
+                      {c.name} · {formatPhone(c.phone)}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="muted">Not found? Enter a new customer:</p>
+            <TextField label="Name" value={form.customerName} error={show('customerName')} onChange={(e) => patch({ customerName: e.target.value })} />
+            <TextField label="Phone" value={form.customerPhone} error={show('customerPhone')} onChange={(e) => patch({ customerPhone: e.target.value })} />
+            <TextField label="Address (optional)" value={form.customerAddress} onChange={(e) => patch({ customerAddress: e.target.value })} />
+          </>
+        )}
+      </Card>
+
+      <Card>
+        <h2>Pickup or delivery</h2>
+        <SelectField label="Type" value={form.orderType} onChange={(e) => patch({ orderType: e.target.value as OrderForm['orderType'] })}>
+          <option value="pickup">Pickup</option>
+          <option value="delivery">Delivery</option>
+        </SelectField>
+        <TextField label="Due date" type="date" value={form.dueDate} error={show('due')} onChange={(e) => patch({ dueDate: e.target.value })} />
+        <TextField label="Due time" type="time" value={form.dueTime} onChange={(e) => patch({ dueTime: e.target.value })} />
+        {isPastDue(form.dueDate, form.dueTime) && <p role="status" className="muted">Warning: this date and time is in the past.</p>}
+
+        {form.orderType === 'delivery' && form.stops.map((s, i) => (
+          <fieldset key={i} className="stop">
+            <legend>Stop {i + 1}</legend>
+            <TextField label="Address" value={s.address} error={show(`stop${i}.address`)} onChange={(e) => patchStop(i, { address: e.target.value })} />
+            <TextField label="Contact name" value={s.contactName} onChange={(e) => patchStop(i, { contactName: e.target.value })} />
+            <TextField label="Contact phone" value={s.contactPhone} error={show(`stop${i}.contactPhone`)} onChange={(e) => patchStop(i, { contactPhone: e.target.value })} />
+            <TextField label="Window from" type="time" value={s.slotStart} onChange={(e) => patchStop(i, { slotStart: e.target.value })} />
+            <TextField label="Window to" type="time" value={s.slotEnd} error={show(`stop${i}.slot`)} onChange={(e) => patchStop(i, { slotEnd: e.target.value })} />
+            <TextField label="Stop notes" value={s.notes} onChange={(e) => patchStop(i, { notes: e.target.value })} />
+            {form.stops.length > 1 && lines.map((l) => (
+              <TextField key={l.productId} label={`${all.find((p) => p.id === l.productId)?.name ?? 'Item'} for this stop`} type="number" min={0}
+                value={s.alloc[l.productId] ?? 0}
+                onChange={(e) => patchStop(i, { alloc: { ...s.alloc, [l.productId]: Number(e.target.value) } })} />
+            ))}
+            {form.stops.length > 1 && (
+              <Button type="button" variant="ghost" small onClick={() => patch({ stops: form.stops.filter((_, idx) => idx !== i) })}>Remove stop</Button>
+            )}
+          </fieldset>
+        ))}
+        {form.orderType === 'delivery' && (
+          <>
+            {submitted && errors.alloc && <p role="alert" className="field__error">{errors.alloc}</p>}
+            <Button type="button" variant="quiet" small onClick={() => patch({ stops: [...form.stops, emptyStop()] })}>Add another stop</Button>
+            <MoneyField label="Delivery fee" value={form.deliveryFee} error={show('deliveryFee')} onChange={(e) => patch({ deliveryFee: e.target.value })} />
+          </>
+        )}
+      </Card>
+
+      <Card>
+        <h2>Items</h2>
+        {products.isLoading && <p className="muted">Loading products…</p>}
+        {form.items.map((it, i) => (
+          <div key={i} className="item-row">
+            <SelectField label="Product" value={it.productId}
+              onChange={(e) => patch({ items: form.items.map((x, idx) => (idx === i ? { ...x, productId: e.target.value } : x)) })}>
+              <option value="">Choose…</option>
+              {active.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatMoney(p.price)}</option>)}
+            </SelectField>
+            <TextField label="Quantity" type="number" min={1} value={it.quantity}
+              onChange={(e) => patch({ items: form.items.map((x, idx) => (idx === i ? { ...x, quantity: Number(e.target.value) } : x)) })} />
+            <Button type="button" variant="ghost" small onClick={() => patch({ items: form.items.filter((_, idx) => idx !== i) })}>Remove</Button>
+          </div>
+        ))}
+        {submitted && errors.items && <p role="alert" className="field__error">{errors.items}</p>}
+        <Button type="button" variant="quiet" small onClick={() => patch({ items: [...form.items, { productId: '', quantity: 1 }] })}>Add item</Button>
+      </Card>
+
+      <Card>
+        <h2>Payment and notes</h2>
+        <MoneyField label="Discount" value={form.discount} error={show('discount')} onChange={(e) => patch({ discount: e.target.value })} />
+        <SelectField label="Payment" value={form.payStatus} onChange={(e) => patch({ payStatus: e.target.value as OrderForm['payStatus'], payMethod: '' })}>
+          <option value="unpaid">Not paid yet</option>
+          <option value="paid">Paid</option>
+        </SelectField>
+        {form.payStatus === 'paid' && (
+          <SelectField label="Method" value={form.payMethod} error={show('payMethod')} onChange={(e) => patch({ payMethod: e.target.value })}>
+            <option value="">Choose…</option>
+            {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+          </SelectField>
+        )}
+        <TextAreaField label="Notes (optional)" value={form.notes} onChange={(e) => patch({ notes: e.target.value })} />
+      </Card>
+
+      <Card>
+        <h2>Review</h2>
+        <p>Items: {formatMoney(totals.subtotal)}</p>
+        {totals.fee > 0 && <p>Delivery fee: {formatMoney(totals.fee)}</p>}
+        {totals.discount > 0 && <p>Discount: -{formatMoney(totals.discount)}</p>}
+        <p><strong>Total: {formatMoney(totals.total)}</strong></p>
+        {serverError && <p role="alert" className="field__error">{serverError}</p>}
+        <div className="dialog__actions">
+          <Button type="button" variant="ghost" onClick={() => navigate('/orders')}>Cancel</Button>
+          <Button type="submit" disabled={create.isPending}>Save order</Button>
+        </div>
+      </Card>
+    </form>
+  )
+}

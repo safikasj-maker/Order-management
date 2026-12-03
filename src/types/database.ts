@@ -456,6 +456,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_order: {
+        Args: { p_payload: Json }
+        Returns: Json
+      }
       merge_customers: {
         Args: { p_keep: string; p_merge: string }
         Returns: undefined

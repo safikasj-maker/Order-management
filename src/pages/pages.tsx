@@ -10,7 +10,12 @@ const Page = ({ title, note }: { title: string; note: string }) => (
 )
 
 export const AdminDashboard = () => <Page title="Dashboard" note="Admin landing: today's orders, unpaid count." />
-export const OrdersToday = () => <Page title="Today's orders" note="Staff landing." />
+export const OrdersToday = () => (
+  <>
+    <div className="page-head"><h1>Today's orders</h1><Link to="/orders/new" className="fd-btn">New order</Link></div>
+    <Page title="Order list" note="The order list arrives in the next step." />
+  </>
+)
 export const MyDeliveries = () => <Page title="My Deliveries" note="Driver landing." />
 
 /** Shown inside the app layout when a signed-in user opens a page their role can't use. */
