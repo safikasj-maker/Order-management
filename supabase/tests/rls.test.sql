@@ -109,10 +109,10 @@ select pg_temp.check('staff: sees payments',   pg_temp.cnt('select 1 from public
 select pg_temp.check('staff: sees products',   pg_temp.cnt('select 1 from public.products') >= 1);
 select pg_temp.check('staff: sees profiles (for dispatch)', pg_temp.cnt('select 1 from public.profiles') >= 6);
 select pg_temp.check('staff: can add customer', pg_temp.dml($$insert into public.customers (name, phone) values ('N', '60120000002')$$) = 1);
-select pg_temp.check('staff: can edit order',   pg_temp.dml($$update public.orders set notes = 'n'$$) = 1);
+select pg_temp.check('staff: cannot edit orders directly (must use update_order)',   pg_temp.dml($$update public.orders set notes = 'n'$$) = 0);
 select pg_temp.check('staff: can assign driver',pg_temp.dml($$update public.order_stops set driver_id = 'a0000000-0000-0000-0000-000000000004' where id = 'f0000000-0000-0000-0000-000000000002'$$) = 1);
-select pg_temp.check('staff: can record payment', pg_temp.dml($$insert into public.payments (order_id, amount, received_by) values ('d0000000-0000-0000-0000-000000000001', 5, 'a0000000-0000-0000-0000-000000000002')$$) = 1);
-select pg_temp.check('staff: can log event as self', pg_temp.dml($$insert into public.order_events (order_id, actor_id, event_type) values ('d0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002', 'edited')$$) = 1);
+select pg_temp.check('staff: cannot insert payments directly (must use record_payment)', pg_temp.dml($$insert into public.payments (order_id, amount, received_by) values ('d0000000-0000-0000-0000-000000000001', 5, 'a0000000-0000-0000-0000-000000000002')$$) = -1);
+select pg_temp.check('staff: cannot write events directly', pg_temp.dml($$insert into public.order_events (order_id, actor_id, event_type) values ('d0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002', 'edited')$$) = -1);
 select pg_temp.check('staff: cannot log event as someone else', pg_temp.dml($$insert into public.order_events (order_id, actor_id, event_type) values ('d0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'edited')$$) = -1);
 select pg_temp.check('staff: cannot add product',  pg_temp.dml($$insert into public.products (name, price) values ('x', 1)$$) = -1);
 select pg_temp.check('staff: cannot edit product', pg_temp.dml($$update public.products set price = 99$$) = 0);

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { useCreateOrder } from '../api/orders'
+import { useCreateOrder, useUpdateOrder } from '../api/orders'
 import { useCustomers, type Customer } from '../api/customers'
 import { useProducts } from '../api/products'
 import { errorMessage } from '../api/errors'
@@ -9,21 +9,29 @@ import { useToast } from '../components/Toast'
 import { Button, Card } from '../components/ui'
 import { formatMoney, formatPhone, PAYMENT_METHODS } from '../lib/format'
 import {
-  buildPayload, computeTotals, emptyForm, emptyStop, mergedItems, validate, type FormStop, type OrderForm,
+  buildPayload, buildUpdatePayload, computeTotals, emptyForm, emptyStop, mergedItems, validate, type FormStop, type OrderForm,
 } from '../lib/orderMath'
 import { useUnsavedChangesWarning } from '../lib/useUnsavedChanges'
 
-export default function NewOrderPage() {
+export type EditConfig = {
+  orderId: string; orderNo: number; initial: OrderForm
+  restricted: boolean // preparing / ready: only notes and stops can change
+  existingProductIds: string[]
+}
+
+export default function NewOrderPage({ edit }: { edit?: EditConfig }) {
   const navigate = useNavigate()
   const toast = useToast()
   const products = useProducts()
   const create = useCreateOrder()
+  const update = useUpdateOrder()
+  const restricted = edit?.restricted ?? false
   const location = useLocation()
   const reorder = (location.state as { reorder?: {
     customer: { id: string; name: string; phone: string; address: string | null } | null
     orderType: OrderForm['orderType']; items: { productId: string; quantity: number }[]; notice: string[]
   } } | null)?.reorder
-  const [form, setForm] = useState<OrderForm>(() => reorder ? {
+  const [form, setForm] = useState<OrderForm>(() => edit ? edit.initial : reorder ? {
     ...emptyForm(), orderType: reorder.orderType, items: reorder.items,
     customerId: reorder.customer?.id ?? null, customerName: reorder.customer?.name ?? '',
     customerPhone: reorder.customer?.phone ?? '', customerAddress: reorder.customer?.address ?? '',
@@ -36,8 +44,10 @@ export default function NewOrderPage() {
   useUnsavedChangesWarning(dirty)
 
   const all = useMemo(() => products.data ?? [], [products.data])
-  const active = all.filter((p) => p.active)
-  const errors = validate(form, all)
+  const existing = useMemo(() => new Set(edit?.existingProductIds ?? []), [edit])
+  const active = all.filter((p) => p.active || existing.has(p.id))
+  const dueUnchanged = !!edit && form.dueDate === edit.initial.dueDate && form.dueTime === edit.initial.dueTime
+  const errors = validate(form, all, new Date(), { dueUnchanged, existingProductIds: existing })
   const show = (k: string) => (submitted ? errors[k] : undefined)
   const totals = computeTotals(form.items, all, form.deliveryFee, form.discount)
   const lines = mergedItems(form.items)
@@ -56,6 +66,13 @@ export default function NewOrderPage() {
     setSubmitted(true); setServerError(null)
     if (Object.keys(errors).length) return
     try {
+      if (edit) {
+        await update.mutateAsync({ orderId: edit.orderId, payload: buildUpdatePayload(form, restricted) })
+        setDirty(false)
+        toast.success(`Order #${edit.orderNo} updated`)
+        navigate(`/orders/${edit.orderId}`)
+        return
+      }
       const res = await create.mutateAsync(buildPayload(form))
       setDirty(false)
       toast.success(`Order #${res.order_no} saved`)
@@ -65,12 +82,14 @@ export default function NewOrderPage() {
 
   return (
     <form onSubmit={submit} noValidate>
-      <div className="page-head"><h1>{reorder ? 'Reorder' : 'New order'}</h1></div>
+      <div className="page-head"><h1>{edit ? `Edit order #${edit.orderNo}` : reorder ? 'Reorder' : 'New order'}</h1></div>
       {reorder?.notice.length ? <Card><ul>{reorder.notice.map((m) => <li key={m}>{m}</li>)}</ul><p className="muted">Set a new due date and time, then review.</p></Card> : null}
 
       <Card>
         <h2>Customer</h2>
-        {form.customerId ? (
+        {edit ? (
+          <p><strong>{form.customerName}</strong> · {formatPhone(form.customerPhone)}</p>
+        ) : form.customerId ? (
           <>
             <p><strong>{form.customerName}</strong> · {formatPhone(form.customerPhone)}</p>
             <label className="check">
@@ -113,12 +132,12 @@ export default function NewOrderPage() {
 
       <Card>
         <h2>Pickup or delivery</h2>
-        <SelectField label="Type" value={form.orderType} onChange={(e) => patch({ orderType: e.target.value as OrderForm['orderType'] })}>
+        <SelectField label="Type" value={form.orderType} disabled={!!edit} onChange={(e) => patch({ orderType: e.target.value as OrderForm['orderType'] })}>
           <option value="pickup">Pickup</option>
           <option value="delivery">Delivery</option>
         </SelectField>
-        <TextField label="Due date" type="date" value={form.dueDate} error={show('due')} onChange={(e) => patch({ dueDate: e.target.value })} />
-        <TextField label="Due time" type="time" value={form.dueTime} onChange={(e) => patch({ dueTime: e.target.value })} />
+        <TextField label="Due date" type="date" disabled={restricted} value={form.dueDate} error={show('due')} onChange={(e) => patch({ dueDate: e.target.value })} />
+        <TextField label="Due time" type="time" disabled={restricted} value={form.dueTime} onChange={(e) => patch({ dueTime: e.target.value })} />
 
         {form.orderType === 'delivery' && form.stops.map((s, i) => (
           <fieldset key={i} className="stop">
@@ -143,38 +162,40 @@ export default function NewOrderPage() {
           <>
             {submitted && errors.alloc && <p role="alert" className="field__error">{errors.alloc}</p>}
             <Button type="button" variant="quiet" small onClick={() => patch({ stops: [...form.stops, emptyStop()] })}>Add another stop</Button>
-            <MoneyField label="Delivery fee" value={form.deliveryFee} error={show('deliveryFee')} onChange={(e) => patch({ deliveryFee: e.target.value })} />
+            <MoneyField label="Delivery fee" disabled={restricted} value={form.deliveryFee} error={show('deliveryFee')} onChange={(e) => patch({ deliveryFee: e.target.value })} />
           </>
         )}
       </Card>
 
       <Card>
         <h2>Items</h2>
+        {restricted && <p className="muted">Items can't be changed once preparation has started.</p>}
         {products.isLoading && <p className="muted">Loading products…</p>}
         {form.items.map((it, i) => (
           <div key={i} className="item-row">
-            <SelectField label="Product" value={it.productId}
+            <SelectField label="Product" disabled={restricted} value={it.productId}
               onChange={(e) => patch({ items: form.items.map((x, idx) => (idx === i ? { ...x, productId: e.target.value } : x)) })}>
               <option value="">Choose…</option>
               {active.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatMoney(p.price)}</option>)}
             </SelectField>
-            <TextField label="Quantity" type="number" min={1} value={it.quantity}
+            <TextField label="Quantity" type="number" min={1} disabled={restricted} value={it.quantity}
               onChange={(e) => patch({ items: form.items.map((x, idx) => (idx === i ? { ...x, quantity: Number(e.target.value) } : x)) })} />
-            <Button type="button" variant="ghost" small onClick={() => patch({ items: form.items.filter((_, idx) => idx !== i) })}>Remove</Button>
+            {!restricted && <Button type="button" variant="ghost" small onClick={() => patch({ items: form.items.filter((_, idx) => idx !== i) })}>Remove</Button>}
           </div>
         ))}
         {submitted && errors.items && <p role="alert" className="field__error">{errors.items}</p>}
-        <Button type="button" variant="quiet" small onClick={() => patch({ items: [...form.items, { productId: '', quantity: 1 }] })}>Add item</Button>
+        {!restricted && <Button type="button" variant="quiet" small onClick={() => patch({ items: [...form.items, { productId: '', quantity: 1 }] })}>Add item</Button>}
       </Card>
 
       <Card>
-        <h2>Payment and notes</h2>
-        <MoneyField label="Discount" value={form.discount} error={show('discount')} onChange={(e) => patch({ discount: e.target.value })} />
-        <SelectField label="Payment" value={form.payStatus} onChange={(e) => patch({ payStatus: e.target.value as OrderForm['payStatus'], payMethod: '' })}>
+        <h2>{edit ? 'Discount and notes' : 'Payment and notes'}</h2>
+        <MoneyField label="Discount" disabled={restricted} value={form.discount} error={show('discount')} onChange={(e) => patch({ discount: e.target.value })} />
+        {edit && <p className="muted">Payments are recorded from the order page.</p>}
+        {!edit && <SelectField label="Payment" value={form.payStatus} onChange={(e) => patch({ payStatus: e.target.value as OrderForm['payStatus'], payMethod: '' })}>
           <option value="unpaid">Not paid yet</option>
           <option value="paid">Paid</option>
-        </SelectField>
-        {form.payStatus === 'paid' && (
+        </SelectField>}
+        {!edit && form.payStatus === 'paid' && (
           <SelectField label="Method" value={form.payMethod} error={show('payMethod')} onChange={(e) => patch({ payMethod: e.target.value })}>
             <option value="">Choose…</option>
             {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
@@ -191,8 +212,8 @@ export default function NewOrderPage() {
         <p><strong>Total: {formatMoney(totals.total)}</strong></p>
         {serverError && <p role="alert" className="field__error">{serverError}</p>}
         <div className="dialog__actions">
-          <Button type="button" variant="ghost" onClick={() => navigate('/orders')}>Cancel</Button>
-          <Button type="submit" disabled={create.isPending}>Save order</Button>
+          <Button type="button" variant="ghost" onClick={() => navigate(edit ? `/orders/${edit.orderId}` : '/orders')}>Cancel</Button>
+          <Button type="submit" disabled={create.isPending || update.isPending}>{edit ? 'Save changes' : 'Save order'}</Button>
         </div>
       </Card>
     </form>

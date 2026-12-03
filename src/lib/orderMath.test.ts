@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildPayload, computeTotals, dueAtIso, emptyForm, emptyStop, isPastDue, mergedItems, validate, type OrderForm, type ProductLite,
+  buildPayload, buildUpdatePayload, formFromOrder, computeTotals, dueAtIso, emptyForm, emptyStop, isPastDue, mergedItems, validate, type OrderForm, type ProductLite,
 } from './orderMath'
 
 const products: ProductLite[] = [
@@ -105,5 +105,39 @@ describe('buildPayload', () => {
   it('paid sends the method, unpaid sends none', () => {
     expect(buildPayload(base({ payStatus: 'paid', payMethod: 'cash' })).payment).toEqual({ status: 'paid', method: 'cash' })
     expect(buildPayload(base()).payment).toEqual({ status: 'unpaid', method: null })
+  })
+})
+
+describe('editing', () => {
+  const order = {
+    order_type: 'delivery' as const, due_at: '2030-01-01T10:30:00', delivery_fee: 5, discount: 0, notes: 'n',
+    customers: { id: 'c1', name: 'Ann', phone: '60123456789', address: null },
+  }
+  const items = [{ id: 'i1', product_id: 'cake', quantity: 3 }]
+  const stops = [
+    { address: 'A', contact_name: null, contact_phone: null, slot_start: null, slot_end: null, notes: null, stop_items: [{ quantity: 1, order_item_id: 'i1' }] },
+    { address: 'B', contact_name: 'Bo', contact_phone: null, slot_start: null, slot_end: null, notes: null, stop_items: [{ quantity: 2, order_item_id: 'i1' }] },
+  ]
+  it('fills the form from a saved order', () => {
+    const f = formFromOrder(order, items, stops)
+    expect(f.customerId).toBe('c1'); expect(f.deliveryFee).toBe('5'); expect(f.discount).toBe('')
+    expect(f.dueDate).toBe('2030-01-01'); expect(f.dueTime).toBe('10:30')
+    expect(f.stops.map((s) => s.alloc.cake)).toEqual([1, 2])
+    expect(validate(f, products, new Date('2029-01-01'))).toEqual({})
+  })
+  it('restricted updates send only notes and stops', () => {
+    const f = formFromOrder(order, items, stops)
+    expect(Object.keys(buildUpdatePayload(f, true)).sort()).toEqual(['notes', 'stops'])
+    expect(Object.keys(buildUpdatePayload(f, false)).sort()).toEqual(['delivery_fee', 'discount', 'due_at', 'items', 'notes', 'stops'])
+  })
+  it('an unchanged past due date does not block editing', () => {
+    const f = formFromOrder({ ...order, due_at: '2020-01-01T10:00:00' }, items, stops)
+    expect(validate(f, products).due).toBeTruthy()
+    expect(validate(f, products, new Date(), { dueUnchanged: true }).due).toBeUndefined()
+  })
+  it('a product already on the order stays allowed after it is deactivated', () => {
+    const f = base({ items: [{ productId: 'old', quantity: 1 }] })
+    expect(validate(f, products).items).toBeTruthy()
+    expect(validate(f, products, new Date(), { existingProductIds: new Set(['old']) }).items).toBeUndefined()
   })
 })

@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { useChangeStatus, useOrder } from '../api/orders'
+import { useCancelOrder, useChangeStatus, useOrder, useRecordPayment } from '../api/orders'
 import { useProducts } from '../api/products'
 import { errorMessage } from '../api/errors'
 import { FormDialog } from '../components/FormDialog'
 import { QueryState } from '../components/QueryState'
-import { TextAreaField } from '../components/forms'
+import { MoneyField, SelectField, TextAreaField } from '../components/forms'
 import { useToast } from '../components/Toast'
 import { Badge, Button, Card } from '../components/ui'
-import { formatDateTime, formatMoney, formatPhone, paymentMethodLabel } from '../lib/format'
+import { formatDateTime, formatMoney, formatPhone, parseMoney, PAYMENT_METHODS, paymentMethodLabel } from '../lib/format'
 import { ACTION_LABEL, nextStatus, previousStatus, reorderPreview, STATUS_LABEL } from '../lib/orderStatus'
 import { t } from '../i18n'
+
+const CANCEL_REASONS = ['Customer cancelled', 'Unable to fulfil', 'Unable to deliver', 'Duplicate order', 'Other']
 
 export default function OrderDetailPage() {
   const { id } = useParams()
@@ -22,6 +24,31 @@ export default function OrderDetailPage() {
   const [backing, setBacking] = useState(false)
   const [reason, setReason] = useState('')
   const [reordering, setReordering] = useState(false)
+  const pay = useRecordPayment()
+  const cancel = useCancelOrder()
+  const [paying, setPaying] = useState(false)
+  const [amount, setAmount] = useState('')
+  const [method, setMethod] = useState('')
+  const [cancelling, setCancelling] = useState(false)
+  const [preset, setPreset] = useState('')
+  const [cancelNote, setCancelNote] = useState('')
+
+  async function doPay(orderId: string) {
+    try {
+      await pay.mutateAsync({ orderId, amount: parseMoney(amount)!, method })
+      toast.success('Payment recorded')
+      setPaying(false)
+    } catch (e) { toast.error(errorMessage(e)) }
+  }
+
+  async function doCancel(orderId: string) {
+    const reason = [preset, cancelNote.trim()].filter(Boolean).join(' — ')
+    try {
+      await cancel.mutateAsync({ orderId, reason })
+      toast.success('Order cancelled')
+      setCancelling(false); setPreset(''); setCancelNote('')
+    } catch (e) { toast.error(errorMessage(e)) }
+  }
 
   async function go(status: Parameters<typeof change.mutateAsync>[0]['status'], why?: string) {
     try {
@@ -37,6 +64,10 @@ export default function OrderDetailPage() {
         const next = nextStatus(order.order_type, order.status)
         const prev = previousStatus(order.order_type, order.status)
         const paid = payments.reduce((s, p) => s + Number(p.amount), 0)
+        const balance = Number(order.total) - paid
+        const editable = ['new', 'confirmed', 'preparing', 'ready'].includes(order.status)
+        const canCancel = !['completed', 'cancelled'].includes(order.status)
+        const canPay = order.status !== 'cancelled' && balance > 0
         const preview = reorderPreview(items, products.data ?? [])
         const cust = order.customers as { id: string; name: string; phone: string; address: string | null } | null
         const itemName = (itemId: string) => items.find((i) => i.id === itemId)?.product_name ?? 'Item'
@@ -52,7 +83,9 @@ export default function OrderDetailPage() {
               <div className="dialog__actions" style={{ justifyContent: 'flex-start' }}>
                 {next && <Button disabled={change.isPending} onClick={() => go(next)}>{ACTION_LABEL[next]}</Button>}
                 {prev && <Button variant="ghost" onClick={() => setBacking(true)}>Move back to {STATUS_LABEL[prev].toLowerCase()}…</Button>}
+                {editable && <Link to={`/orders/${order.id}/edit`} className="fd-btn fd-btn--quiet">Edit order</Link>}
                 <Button variant="quiet" onClick={() => setReordering(true)}>Reorder</Button>
+                {canCancel && <Button variant="ghost" onClick={() => setCancelling(true)}>Cancel order</Button>}
                 {!next && <span className="muted">No further steps.</span>}
               </div>
             </Card>
@@ -94,7 +127,9 @@ export default function OrderDetailPage() {
               <p>{order.payment_status === 'paid' ? 'Paid' : 'Not paid yet'}{order.payment_method ? ` · ${paymentMethodLabel(order.payment_method)}` : ''}</p>
               {payments.map((p) => <p key={p.id} className="muted">{formatMoney(p.amount)} {paymentMethodLabel(p.method)} · {formatDateTime(p.received_at)}</p>)}
               {payments.length > 0 && <p className="muted">Received so far: {formatMoney(paid)}</p>}
-              {order.refund_needed && <Badge>Refund needed</Badge>}
+              {balance > 0 && order.status !== 'cancelled' && <p>Balance due: <strong>{formatMoney(balance)}</strong></p>}
+              {order.refund_needed && <p><Badge>Refund needed</Badge> {formatMoney(paid)} was received before this order was cancelled.</p>}
+              {canPay && <Button onClick={() => { setAmount(String(balance)); setMethod(''); setPaying(true) }}>Record payment</Button>}
             </Card>
 
             <Card>
@@ -105,6 +140,9 @@ export default function OrderDetailPage() {
                     <span className="muted">{formatDateTime(e.created_at)}</span>{' '}
                     {(e.profiles as { name: string } | null)?.name || 'System'}:{' '}
                     {e.event_type === 'created' ? 'created the order'
+                      : e.event_type === 'edited' ? 'edited the order'
+                      : e.event_type === 'cancelled' ? 'cancelled the order'
+                      : e.event_type === 'payment_recorded' ? `recorded a payment of ${formatMoney((e.details as { amount?: number } | null)?.amount)} (${paymentMethodLabel((e.details as { method?: string } | null)?.method)})`
                       : e.event_type === 'status_changed' ? `${STATUS_LABEL[e.from_status!]} → ${STATUS_LABEL[e.to_status!]}`
                       : e.event_type.replaceAll('_', ' ')}
                     {e.reason ? ` — ${e.reason}` : ''}
@@ -119,6 +157,34 @@ export default function OrderDetailPage() {
               <div className="dialog__actions">
                 <Button variant="ghost" onClick={() => setBacking(false)}>{t('common.cancel')}</Button>
                 <Button disabled={!reason.trim() || change.isPending} onClick={() => prev && go(prev, reason)}>{t('common.confirm')}</Button>
+              </div>
+            </FormDialog>
+
+            <FormDialog open={paying} title="Record payment" onClose={() => setPaying(false)}>
+              <p>Balance due: <strong>{formatMoney(balance)}</strong></p>
+              <MoneyField label="Amount received" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <SelectField label="Method" value={method} onChange={(e) => setMethod(e.target.value)}>
+                <option value="">Choose…</option>
+                {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </SelectField>
+              <div className="dialog__actions">
+                <Button variant="ghost" onClick={() => setPaying(false)}>{t('common.cancel')}</Button>
+                <Button disabled={!method || !(parseMoney(amount) && parseMoney(amount)! > 0) || pay.isPending} onClick={() => doPay(order.id)}>Record payment</Button>
+              </div>
+            </FormDialog>
+
+            <FormDialog open={cancelling} title="Cancel this order?" onClose={() => setCancelling(false)}>
+              {order.status === 'out_for_delivery' && <p role="alert"><strong>The driver is on the way with this order.</strong> Let them know before cancelling.</p>}
+              {paid > 0 && <p>{formatMoney(paid)} has been received. The order will be flagged "refund needed".</p>}
+              {stops.length > 0 && <p className="muted">Its delivery stops will be unassigned.</p>}
+              <SelectField label="Reason" value={preset} onChange={(e) => setPreset(e.target.value)}>
+                <option value="">Choose…</option>
+                {CANCEL_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+              </SelectField>
+              <TextAreaField label={preset === 'Other' ? 'Details (required)' : 'Details (optional)'} value={cancelNote} onChange={(e) => setCancelNote(e.target.value)} />
+              <div className="dialog__actions">
+                <Button variant="ghost" onClick={() => setCancelling(false)}>Keep order</Button>
+                <Button disabled={!preset || (preset === 'Other' && !cancelNote.trim()) || cancel.isPending} onClick={() => doCancel(order.id)}>Cancel order</Button>
               </div>
             </FormDialog>
 

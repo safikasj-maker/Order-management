@@ -104,3 +104,35 @@ export function useChangeStatus() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
   })
 }
+
+// ───────────── editing, payments, cancelling (1D) ─────────────
+const refresh = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ['orders'] })
+
+export function useUpdateOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { orderId: string; payload: unknown }) =>
+      unwrap(await supabase.rpc('update_order', { p_order_id: v.orderId, p_payload: v.payload as Json })),
+    onSuccess: () => refresh(qc),
+  })
+}
+
+export function useRecordPayment() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { orderId: string; amount: number; method: string }) =>
+      unwrap(await supabase.rpc('record_payment', { p_order_id: v.orderId, p_amount: v.amount, p_method: v.method })),
+    onSuccess: () => refresh(qc),
+  })
+}
+
+export function useCancelOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { orderId: string; reason: string }) => {
+      const res = await supabase.rpc('cancel_order', { p_order_id: v.orderId, p_reason: v.reason })
+      if (res.error) throw res.error
+    },
+    onSuccess: () => refresh(qc),
+  })
+}

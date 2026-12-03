@@ -73,7 +73,9 @@ export function stopAllocations(form: OrderForm): Record<string, number>[] {
 
 export type FormErrors = Record<string, string>
 
-export function validate(form: OrderForm, products: ProductLite[], now = new Date()): FormErrors {
+export type ValidateOptions = { dueUnchanged?: boolean; existingProductIds?: Set<string> }
+
+export function validate(form: OrderForm, products: ProductLite[], now = new Date(), opts: ValidateOptions = {}): FormErrors {
   const e: FormErrors = {}
   const byId = new Map(products.map((p) => [p.id, p]))
 
@@ -83,11 +85,11 @@ export function validate(form: OrderForm, products: ProductLite[], now = new Dat
   }
 
   if (!form.dueDate || !form.dueTime) e.due = 'Set a due date and time'
-  else if (isPastDue(form.dueDate, form.dueTime, now)) e.due = 'The due date and time is in the past'
+  else if (!opts.dueUnchanged && isPastDue(form.dueDate, form.dueTime, now)) e.due = 'The due date and time is in the past'
 
   const items = mergedItems(form.items)
   if (items.length === 0) e.items = 'Add at least one item'
-  else if (items.some((i) => !byId.get(i.productId)?.active)) e.items = 'An item is no longer available'
+  else if (items.some((i) => !byId.get(i.productId)?.active && !opts.existingProductIds?.has(i.productId))) e.items = 'An item is no longer available'
   if (form.items.some((i) => !Number.isInteger(i.quantity) || i.quantity < 1)) e.items = 'Quantities must be at least 1'
 
   if (form.deliveryFee && parseMoney(form.deliveryFee) === null) e.deliveryFee = 'Enter a valid amount'
@@ -150,4 +152,50 @@ export function buildPayload(form: OrderForm) {
         }))
       : [],
   }
+}
+
+// ───────────── editing an existing order ─────────────
+const pad = (n: number) => String(n).padStart(2, '0')
+const localDate = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
+const localTime = (iso: string) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}` }
+
+type OrderLike = {
+  order_type: 'pickup' | 'delivery'; due_at: string | null; delivery_fee: number; discount: number; notes: string | null
+  customers: { id: string; name: string; phone: string; address: string | null } | null
+}
+type ItemLike = { id: string; product_id: string; quantity: number }
+type StopLike = {
+  address: string; contact_name: string | null; contact_phone: string | null; slot_start: string | null; slot_end: string | null
+  notes: string | null; stop_items: { quantity: number; order_item_id: string }[]
+}
+
+/** Fill the order form from a saved order so it can be edited. */
+export function formFromOrder(order: OrderLike, items: ItemLike[], stops: StopLike[]): OrderForm {
+  const productOf = new Map(items.map((i) => [i.id, i.product_id]))
+  return {
+    ...emptyForm(),
+    customerId: order.customers?.id ?? null, customerName: order.customers?.name ?? '',
+    customerPhone: order.customers?.phone ?? '', customerAddress: order.customers?.address ?? '',
+    orderType: order.order_type,
+    dueDate: order.due_at ? localDate(order.due_at) : '', dueTime: order.due_at ? localTime(order.due_at) : '',
+    deliveryFee: Number(order.delivery_fee) ? String(order.delivery_fee) : '',
+    discount: Number(order.discount) ? String(order.discount) : '',
+    items: items.map((i) => ({ productId: i.product_id, quantity: i.quantity })),
+    stops: stops.length ? stops.map((s) => ({
+      address: s.address, contactName: s.contact_name ?? '', contactPhone: s.contact_phone ?? '',
+      slotStart: s.slot_start ? localTime(s.slot_start) : '', slotEnd: s.slot_end ? localTime(s.slot_end) : '',
+      notes: s.notes ?? '',
+      alloc: Object.fromEntries(s.stop_items.map((si) => [productOf.get(si.order_item_id) ?? '', si.quantity])),
+    })) : [emptyStop()],
+    notes: order.notes ?? '',
+  }
+}
+
+/** Payload for update_order. At the "restricted" stage (preparing/ready) only notes and stops are sent. */
+export function buildUpdatePayload(form: OrderForm, restricted: boolean) {
+  const full = buildPayload(form)
+  const base = { notes: full.notes, stops: full.stops }
+  return restricted
+    ? base
+    : { ...base, due_at: full.due_at, delivery_fee: full.delivery_fee, discount: full.discount, items: full.items }
 }
