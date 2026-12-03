@@ -174,7 +174,7 @@ export default function OrderDetailPage() {
             </FormDialog>
 
             <FormDialog open={cancelling} title="Cancel this order?" onClose={() => setCancelling(false)}>
-              {order.status === 'out_for_delivery' && <p role="alert"><strong>The driver is on the way with this order.</strong> Let them know before cancelling.</p>}
+              {order.status === 'out_for_delivery' && <p role="alert" className="alert-danger">The driver is on the way with this order. Let them know before cancelling.</p>}
               {paid > 0 && <p>{formatMoney(paid)} has been received. The order will be flagged "refund needed".</p>}
               {stops.length > 0 && <p className="muted">Its delivery stops will be unassigned.</p>}
               <SelectField label="Reason" value={preset} onChange={(e) => setPreset(e.target.value)}>
