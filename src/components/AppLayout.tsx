@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import { useAuth, type Profile } from '../auth/AuthProvider'
+import { useRealtimeSync } from '../api/realtime'
 import { Button } from './ui'
 
 const links: { to: string; label: string; roles: Profile['role'][] }[] = [
@@ -14,6 +15,7 @@ const links: { to: string; label: string; roles: Profile['role'][] }[] = [
 
 export function AppLayout() {
   const { profile, signOut } = useAuth()
+  useRealtimeSync(!!profile)
   const visible = links.filter((l) => profile && l.roles.includes(profile.role))
   return (
     <div className="shell">
