@@ -5,6 +5,9 @@ import { Button } from './ui'
 const links: { to: string; label: string; roles: Profile['role'][] }[] = [
   { to: '/admin', label: 'Dashboard', roles: ['admin'] },
   { to: '/orders', label: 'Orders', roles: ['admin', 'staff'] },
+  { to: '/customers', label: 'Customers', roles: ['admin', 'staff'] },
+  { to: '/admin/products', label: 'Products', roles: ['admin'] },
+  { to: '/admin/users', label: 'Users', roles: ['admin'] },
   { to: '/deliveries/mine', label: 'My Deliveries', roles: ['driver'] },
 ]
 

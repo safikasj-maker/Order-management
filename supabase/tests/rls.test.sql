@@ -60,7 +60,7 @@ update public.profiles set role = 'driver', active = true where id in
   ('a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000005');
 update public.profiles set role = 'staff',  active = false where id = 'a0000000-0000-0000-0000-000000000006';
 
-insert into public.customers (id, name, phone) values ('c0000000-0000-0000-0000-000000000001', 'Cust', '27820000001');
+insert into public.customers (id, name, phone) values ('c0000000-0000-0000-0000-000000000001', 'Cust', '60120000001');
 insert into public.products  (id, name, price) values ('b0000000-0000-0000-0000-000000000001', 'Cake', 10);
 insert into public.orders (id, customer_id, order_type, total, created_by)
   values ('d0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'delivery', 20, 'a0000000-0000-0000-0000-000000000002');
@@ -108,7 +108,7 @@ select pg_temp.check('staff: sees stops',      pg_temp.cnt('select 1 from public
 select pg_temp.check('staff: sees payments',   pg_temp.cnt('select 1 from public.payments') = 1);
 select pg_temp.check('staff: sees products',   pg_temp.cnt('select 1 from public.products') >= 1);
 select pg_temp.check('staff: sees profiles (for dispatch)', pg_temp.cnt('select 1 from public.profiles') >= 6);
-select pg_temp.check('staff: can add customer', pg_temp.dml($$insert into public.customers (name, phone) values ('N', '27820000002')$$) = 1);
+select pg_temp.check('staff: can add customer', pg_temp.dml($$insert into public.customers (name, phone) values ('N', '60120000002')$$) = 1);
 select pg_temp.check('staff: can edit order',   pg_temp.dml($$update public.orders set notes = 'n'$$) = 1);
 select pg_temp.check('staff: can assign driver',pg_temp.dml($$update public.order_stops set driver_id = 'a0000000-0000-0000-0000-000000000004' where id = 'f0000000-0000-0000-0000-000000000002'$$) = 1);
 select pg_temp.check('staff: can record payment', pg_temp.dml($$insert into public.payments (order_id, amount, received_by) values ('d0000000-0000-0000-0000-000000000001', 5, 'a0000000-0000-0000-0000-000000000002')$$) = 1);
@@ -156,7 +156,7 @@ select pg_temp.check('inactive: no orders',    pg_temp.cnt('select 1 from public
 select pg_temp.check('inactive: no customers', pg_temp.cnt('select 1 from public.customers') = 0);
 select pg_temp.check('inactive: no products',  pg_temp.cnt('select 1 from public.products') = 0);
 select pg_temp.check('inactive: can read only own profile (to show "deactivated")', pg_temp.cnt('select 1 from public.profiles') = 1);
-select pg_temp.check('inactive: cannot insert customer', pg_temp.dml($$insert into public.customers (name, phone) values ('Z', '27820000009')$$) = -1);
+select pg_temp.check('inactive: cannot insert customer', pg_temp.dml($$insert into public.customers (name, phone) values ('Z', '60120000009')$$) = -1);
 reset role;
 
 -- ───────────── report ─────────────

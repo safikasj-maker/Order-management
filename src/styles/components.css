@@ -42,3 +42,28 @@ p{margin:0 0 var(--space-3)}
   .fd-nav{justify-content:center;padding:var(--space-2)}
   .shell__main{padding:var(--space-6) var(--space-4)}
 }
+
+/* Forms, dialogs, toasts, tables (Phase 1.0) */
+.field__error{color:var(--danger);font:500 13px/20px var(--font-sans)}
+.field__hint{font:400 13px/20px var(--font-sans)}
+.fd-input[data-invalid]{border-color:var(--danger)}
+.fd-input select{flex:1;border:0;background:transparent;color:var(--ink);font:400 15px var(--font-sans);outline:0;min-width:0}
+.fd-textarea{min-height:88px;padding:var(--space-3) var(--space-4);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-md);font:400 15px/24px var(--font-sans);resize:vertical}
+.fd-textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.dialog{border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--card);color:var(--ink);padding:var(--space-6);max-width:440px;width:calc(100% - 32px);box-shadow:var(--shadow-lg)}
+.dialog::backdrop{background:rgba(23,37,42,.5)}
+.dialog__actions{display:flex;justify-content:flex-end;gap:var(--space-3);margin-top:var(--space-4)}
+.toasts{position:fixed;right:var(--space-4);bottom:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);z-index:50}
+.toast{padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-md);font:600 14px/20px var(--font-sans)}
+.toast--success{border-left:4px solid var(--success)}
+.toast--error{border-left:4px solid var(--danger)}
+.table-wrap{overflow-x:auto}
+.table{width:100%;border-collapse:collapse}
+.table th{text-align:left;font:700 12px/16px var(--font-sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line)}
+.table td{padding:var(--space-3);border-bottom:1px solid var(--line)}
+.table tr:last-child td{border-bottom:0}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-4)}
+.page-head h1{margin:0}
+.row-actions{display:flex;gap:var(--space-2);justify-content:flex-end;white-space:nowrap}
+.check{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-2) 0 var(--space-4);font:500 14px/20px var(--font-sans)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

@@ -387,6 +387,7 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
+          email: string | null
           id: string
           name: string
           role: Database["public"]["Enums"]["user_role"]
@@ -396,6 +397,7 @@ export type Database = {
         Insert: {
           active?: boolean
           created_at?: string
+          email?: string | null
           id: string
           name?: string
           role?: Database["public"]["Enums"]["user_role"]
@@ -404,6 +406,7 @@ export type Database = {
         Update: {
           active?: boolean
           created_at?: string
+          email?: string | null
           id?: string
           name?: string
           role?: Database["public"]["Enums"]["user_role"]
@@ -453,7 +456,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      merge_customers: {
+        Args: { p_keep: string; p_merge: string }
+        Returns: undefined
+      }
     }
     Enums: {
       order_status:
