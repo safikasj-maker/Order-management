@@ -1,9 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './components/AppLayout'
-import { AdminDashboard, MyDeliveries, NoAccess, OrdersToday } from './pages/pages'
+import { AdminDashboard, MyDeliveries, NoAccess } from './pages/pages'
 import { ForgotPassword, Login, ResetPassword } from './pages/auth'
 import ProductsPage from './pages/admin/ProductsPage'
 import UsersPage from './pages/admin/UsersPage'
+import OrdersPage from './pages/OrdersPage'
+import OrderDetailPage from './pages/OrderDetailPage'
 import NewOrderPage from './pages/NewOrderPage'
 import CustomersPage from './pages/admin/CustomersPage'
 import { landingPath, useAuth } from './auth/AuthProvider'
@@ -32,8 +34,9 @@ export default function App() {
             <Route path="/admin/users" element={<UsersPage />} />
           </Route>
           <Route element={<RequireRole roles={['admin', 'staff']} />}>
-            <Route path="/orders" element={<OrdersToday />} />
+            <Route path="/orders" element={<OrdersPage />} />
             <Route path="/orders/new" element={<NewOrderPage />} />
+            <Route path="/orders/:id" element={<OrderDetailPage />} />
             <Route path="/customers" element={<CustomersPage />} />
           </Route>
           <Route element={<RequireRole roles={['driver']} />}>

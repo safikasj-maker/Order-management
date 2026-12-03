@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useCreateOrder } from '../api/orders'
 import { useCustomers, type Customer } from '../api/customers'
 import { useProducts } from '../api/products'
@@ -18,7 +18,16 @@ export default function NewOrderPage() {
   const toast = useToast()
   const products = useProducts()
   const create = useCreateOrder()
-  const [form, setForm] = useState<OrderForm>(emptyForm)
+  const location = useLocation()
+  const reorder = (location.state as { reorder?: {
+    customer: { id: string; name: string; phone: string; address: string | null } | null
+    orderType: OrderForm['orderType']; items: { productId: string; quantity: number }[]; notice: string[]
+  } } | null)?.reorder
+  const [form, setForm] = useState<OrderForm>(() => reorder ? {
+    ...emptyForm(), orderType: reorder.orderType, items: reorder.items,
+    customerId: reorder.customer?.id ?? null, customerName: reorder.customer?.name ?? '',
+    customerPhone: reorder.customer?.phone ?? '', customerAddress: reorder.customer?.address ?? '',
+  } : emptyForm())
   const [dirty, setDirty] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -56,7 +65,8 @@ export default function NewOrderPage() {
 
   return (
     <form onSubmit={submit} noValidate>
-      <div className="page-head"><h1>New order</h1></div>
+      <div className="page-head"><h1>{reorder ? 'Reorder' : 'New order'}</h1></div>
+      {reorder?.notice.length ? <Card><ul>{reorder.notice.map((m) => <li key={m}>{m}</li>)}</ul><p className="muted">Set a new due date and time, then review.</p></Card> : null}
 
       <Card>
         <h2>Customer</h2>

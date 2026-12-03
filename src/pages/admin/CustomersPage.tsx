@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { useCustomerOrders } from '../../api/orders'
+import { STATUS_LABEL } from '../../lib/orderStatus'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -11,7 +14,7 @@ import { SelectField, TextAreaField, TextField } from '../../components/forms'
 import { QueryState } from '../../components/QueryState'
 import { useToast } from '../../components/Toast'
 import { Button } from '../../components/ui'
-import { formatPhone, normalizePhone } from '../../lib/format'
+import { formatDate, formatMoney, formatPhone, normalizePhone } from '../../lib/format'
 import { t } from '../../i18n'
 
 const schema = z.object({
@@ -58,6 +61,27 @@ function CustomerForm({ customer, onDone }: { customer: Customer | null; onDone:
         <Button type="submit" disabled={isSubmitting}>{t('common.save')}</Button>
       </div>
     </form>
+  )
+}
+
+function HistoryDialog({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
+  const orders = useCustomerOrders(customer?.id)
+  const list = orders.data ?? []
+  const spent = list.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + Number(o.total), 0)
+  return (
+    <FormDialog open={customer !== null} title={`Orders for ${customer?.name ?? ''}`} onClose={onClose}>
+      {orders.isLoading ? <p className="muted">Loading…</p> : list.length === 0 ? <p className="muted">No orders yet.</p> : (
+        <>
+          <p className="muted">{list.length} order{list.length === 1 ? '' : 's'} · {formatMoney(spent)} (cancelled orders not counted)</p>
+          <ul className="history">
+            {list.map((o) => (
+              <li key={o.id}><Link to={`/orders/${o.id}`}>#{o.order_no}</Link> · {formatDate(o.due_at)} · {STATUS_LABEL[o.status]} · {formatMoney(o.total)}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <div className="dialog__actions"><Button variant="ghost" onClick={onClose}>Close</Button></div>
+    </FormDialog>
   )
 }
 
@@ -113,6 +137,7 @@ export default function CustomersPage() {
   const customers = useCustomers(search)
   const [editing, setEditing] = useState<Customer | 'new' | null>(null)
   const [merging, setMerging] = useState<Customer | null>(null)
+  const [history, setHistory] = useState<Customer | null>(null)
 
   return (
     <>
@@ -136,6 +161,7 @@ export default function CustomersPage() {
                     <td>{formatPhone(c.phone)}</td>
                     <td>{c.address}</td>
                     <td className="row-actions">
+                      <Button variant="ghost" small onClick={() => setHistory(c)}>Orders</Button>
                       <Button variant="ghost" small onClick={() => setEditing(c)}>{t('common.edit')}</Button>
                       {profile?.role === 'admin' && <Button variant="quiet" small onClick={() => setMerging(c)}>Merge…</Button>}
                     </td>
@@ -150,6 +176,7 @@ export default function CustomersPage() {
       <FormDialog open={editing !== null} title={editing === 'new' ? 'Add customer' : 'Edit customer'} onClose={() => setEditing(null)}>
         <CustomerForm customer={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />
       </FormDialog>
+      <HistoryDialog customer={history} onClose={() => setHistory(null)} />
       <MergeDialog duplicate={merging} onClose={() => setMerging(null)} />
     </>
   )

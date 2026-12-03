@@ -456,6 +456,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      change_order_status: {
+        Args: { p_order_id: string; p_new: Database["public"]["Enums"]["order_status"]; p_reason?: string }
+        Returns: undefined
+      }
       create_order: {
         Args: { p_payload: Json }
         Returns: Json
