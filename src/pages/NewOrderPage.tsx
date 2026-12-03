@@ -17,6 +17,7 @@ export type EditConfig = {
   orderId: string; orderNo: number; initial: OrderForm
   restricted: boolean // preparing / ready: only notes and stops can change
   existingProductIds: string[]
+  assignedStops: number // stops that already have a driver; saving resets them
 }
 
 export default function NewOrderPage({ edit }: { edit?: EditConfig }) {
@@ -139,6 +140,9 @@ export default function NewOrderPage({ edit }: { edit?: EditConfig }) {
         <TextField label="Due date" type="date" disabled={restricted} value={form.dueDate} error={show('due')} onChange={(e) => patch({ dueDate: e.target.value })} />
         <TextField label="Due time" type="time" disabled={restricted} value={form.dueTime} onChange={(e) => patch({ dueTime: e.target.value })} />
 
+        {edit && edit.assignedStops > 0 && form.orderType === 'delivery' && (
+          <p role="alert" className="alert-danger">Saving changes to a delivery order unassigns its drivers ({edit.assignedStops} stop{edit.assignedStops === 1 ? '' : 's'} assigned). Assign them again from the Deliveries board.</p>
+        )}
         {form.orderType === 'delivery' && form.stops.map((s, i) => (
           <fieldset key={i} className="stop">
             <legend>Stop {i + 1}</legend>

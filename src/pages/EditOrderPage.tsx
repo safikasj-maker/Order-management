@@ -27,6 +27,7 @@ export default function EditOrderPage() {
             orderId: order.id, orderNo: order.order_no, initial: formFromOrder(order, items, stops),
             restricted: order.status === 'preparing' || order.status === 'ready',
             existingProductIds: items.map((i) => i.product_id),
+            assignedStops: stops.filter((s) => s.driver_id).length,
           }} />
         )
       }}

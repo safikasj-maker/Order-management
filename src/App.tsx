@@ -5,6 +5,7 @@ import { ForgotPassword, Login, ResetPassword } from './pages/auth'
 import ProductsPage from './pages/admin/ProductsPage'
 import UsersPage from './pages/admin/UsersPage'
 import OrdersPage from './pages/OrdersPage'
+import DeliveriesPage from './pages/DeliveriesPage'
 import EditOrderPage from './pages/EditOrderPage'
 import OrderDetailPage from './pages/OrderDetailPage'
 import NewOrderPage from './pages/NewOrderPage'
@@ -40,6 +41,7 @@ export default function App() {
             <Route path="/orders/:id" element={<OrderDetailPage />} />
             <Route path="/orders/:id/edit" element={<EditOrderPage />} />
             <Route path="/customers" element={<CustomersPage />} />
+            <Route path="/deliveries" element={<DeliveriesPage />} />
           </Route>
           <Route element={<RequireRole roles={['driver']} />}>
             <Route path="/deliveries/mine" element={<MyDeliveries />} />

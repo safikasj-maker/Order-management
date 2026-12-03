@@ -77,7 +77,7 @@ export function useOrder(id: string | undefined) {
     queryFn: async () => {
       const order = unwrap(await supabase.from('orders').select('*, customers(id, name, phone, address)').eq('id', id!).single()) as unknown as Tables<'orders'> & { customers: { id: string; name: string; phone: string; address: string | null } | null }
       const items = unwrap(await supabase.from('order_items').select('*').eq('order_id', id!).order('created_at'))
-      const stops = unwrap(await supabase.from('order_stops').select('*, stop_items(quantity, order_item_id)').eq('order_id', id!).order('seq')) as unknown as (Tables<'order_stops'> & { stop_items: { quantity: number; order_item_id: string }[] })[]
+      const stops = unwrap(await supabase.from('order_stops').select('*, stop_items(quantity, order_item_id), profiles(name)').eq('order_id', id!).order('seq')) as unknown as (Tables<'order_stops'> & { stop_items: { quantity: number; order_item_id: string }[]; profiles: { name: string } | null })[]
       const payments = unwrap(await supabase.from('payments').select('*').eq('order_id', id!).order('received_at'))
       const events = unwrap(await supabase.from('order_events').select('*, profiles(name)').eq('order_id', id!).order('created_at')) as unknown as (Tables<'order_events'> & { profiles: { name: string } | null })[]
       return { order, items, stops, payments, events }

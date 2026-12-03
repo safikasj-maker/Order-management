@@ -9,8 +9,23 @@ import { MoneyField, SelectField, TextAreaField } from '../components/forms'
 import { useToast } from '../components/Toast'
 import { Badge, Button, Card } from '../components/ui'
 import { formatDateTime, formatMoney, formatPhone, parseMoney, PAYMENT_METHODS, paymentMethodLabel } from '../lib/format'
+import { progressLabel, STOP_STATUS_LABEL } from '../lib/deliveries'
 import { ACTION_LABEL, nextStatus, previousStatus, reorderPreview, STATUS_LABEL } from '../lib/orderStatus'
 import { t } from '../i18n'
+
+type StopDetails = { stop_seq?: number; driver_name?: string; override?: boolean }
+function stopEventText(type: string, d: StopDetails | null): string {
+  const n = d?.stop_seq ? `stop ${d.stop_seq}` : 'a stop'
+  switch (type) {
+    case 'stop_assigned': return `assigned ${n} to ${d?.driver_name || 'a driver'}${d?.override ? ' (overlapping time, overridden)' : ''}`
+    case 'stop_reassigned': return `reassigned ${n} to ${d?.driver_name || 'a driver'}${d?.override ? ' (overlapping time, overridden)' : ''}`
+    case 'stop_unassigned': return `unassigned ${n}`
+    case 'stop_started': return `started ${n}`
+    case 'stop_delivered': return `delivered ${n}`
+    case 'stop_failed': return `could not deliver ${n}`
+    default: return type.replaceAll('_', ' ')
+  }
+}
 
 const CANCEL_REASONS = ['Customer cancelled', 'Unable to fulfil', 'Unable to deliver', 'Duplicate order', 'Other']
 
@@ -32,6 +47,8 @@ export default function OrderDetailPage() {
   const [cancelling, setCancelling] = useState(false)
   const [preset, setPreset] = useState('')
   const [cancelNote, setCancelNote] = useState('')
+  const [manual, setManual] = useState(false)
+  const [manualReason, setManualReason] = useState('')
 
   async function doPay(orderId: string) {
     try {
@@ -62,6 +79,7 @@ export default function OrderDetailPage() {
     <QueryState query={detail}>
       {({ order, items, stops, payments, events }) => {
         const next = nextStatus(order.order_type, order.status)
+        const stopDriven = order.order_type === 'delivery' && stops.length > 0 && next !== null && (next === 'out_for_delivery' || next === 'completed')
         const prev = previousStatus(order.order_type, order.status)
         const paid = payments.reduce((s, p) => s + Number(p.amount), 0)
         const balance = Number(order.total) - paid
@@ -81,17 +99,25 @@ export default function OrderDetailPage() {
             <Card>
               <h2>Status</h2>
               <div className="dialog__actions" style={{ justifyContent: 'flex-start' }}>
-                {next && <Button disabled={change.isPending} onClick={() => go(next)}>{ACTION_LABEL[next]}</Button>}
+                {next && !stopDriven && <Button disabled={change.isPending} onClick={() => go(next)}>{ACTION_LABEL[next]}</Button>}
+                {next && stopDriven && (
+                  <>
+                    <span>Drivers update this order as they deliver. <strong>{progressLabel(stops)}</strong>.</span>
+                    <Button variant="ghost" onClick={() => setManual(true)}>Move to {STATUS_LABEL[next].toLowerCase()} by hand…</Button>
+                  </>
+                )}
                 {prev && <Button variant="ghost" onClick={() => setBacking(true)}>Move back to {STATUS_LABEL[prev].toLowerCase()}…</Button>}
                 {editable && <Link to={`/orders/${order.id}/edit`} className="fd-btn fd-btn--quiet">Edit order</Link>}
                 <Button variant="quiet" onClick={() => setReordering(true)}>Reorder</Button>
                 {canCancel && <Button variant="ghost" onClick={() => setCancelling(true)}>Cancel order</Button>}
                 {!next && <span className="muted">No further steps.</span>}
+                {order.order_type === 'delivery' && stops.length > 0 && <Link to="/deliveries" className="fd-btn fd-btn--ghost">Deliveries board</Link>}
               </div>
             </Card>
 
             <Card>
               <h2>Customer and delivery</h2>
+              {order.order_type === 'delivery' && stops.length > 1 && <p className="muted">{progressLabel(stops)}</p>}
               <p><strong>{cust?.name}</strong> · {formatPhone(cust?.phone)}</p>
               <p>{order.order_type === 'delivery' ? 'Delivery' : 'Pickup'} · due {formatDateTime(order.due_at)}</p>
               {order.notes && <p>Notes: {order.notes}</p>}
@@ -99,7 +125,7 @@ export default function OrderDetailPage() {
                 <p key={s.id}>
                   <strong>Stop {s.seq}:</strong> {s.address}
                   {s.contact_name ? ` · ${s.contact_name}` : ''}{s.contact_phone ? ` ${formatPhone(s.contact_phone)}` : ''}
-                  {' '}<Badge>{s.status.replaceAll('_', ' ')}</Badge>
+                  {' '}<Badge>{STOP_STATUS_LABEL[s.status]}</Badge>{s.profiles?.name ? <> · driver {s.profiles.name}</> : null}{s.status === 'failed' && s.failure_reason ? <> · <span className="field__error">{s.failure_reason}</span></> : null}{s.delivered_at ? <> · {formatDateTime(s.delivered_at)}</> : null}
                   <br /><span className="muted">{(s.stop_items as { quantity: number; order_item_id: string }[]).map((si) => `${si.quantity} × ${itemName(si.order_item_id)}`).join(', ')}</span>
                 </p>
               ))}
@@ -142,6 +168,7 @@ export default function OrderDetailPage() {
                     {e.event_type === 'created' ? 'created the order'
                       : e.event_type === 'edited' ? 'edited the order'
                       : e.event_type === 'cancelled' ? 'cancelled the order'
+                      : e.event_type.startsWith('stop_') ? stopEventText(e.event_type, e.details as StopDetails | null)
                       : e.event_type === 'payment_recorded' ? `recorded a payment of ${formatMoney((e.details as { amount?: number } | null)?.amount)} (${paymentMethodLabel((e.details as { method?: string } | null)?.method)})`
                       : e.event_type === 'status_changed' ? `${STATUS_LABEL[e.from_status!]} → ${STATUS_LABEL[e.to_status!]}`
                       : e.event_type.replaceAll('_', ' ')}
@@ -157,6 +184,15 @@ export default function OrderDetailPage() {
               <div className="dialog__actions">
                 <Button variant="ghost" onClick={() => setBacking(false)}>{t('common.cancel')}</Button>
                 <Button disabled={!reason.trim() || change.isPending} onClick={() => prev && go(prev, reason)}>{t('common.confirm')}</Button>
+              </div>
+            </FormDialog>
+
+            <FormDialog open={manual} title="Move this order by hand" onClose={() => setManual(false)}>
+              <p>The drivers normally move this order along as they deliver. Moving it yourself is recorded with your reason.</p>
+              <TextAreaField label="Reason" value={manualReason} onChange={(e) => setManualReason(e.target.value)} />
+              <div className="dialog__actions">
+                <Button variant="ghost" onClick={() => setManual(false)}>{t('common.cancel')}</Button>
+                <Button disabled={!manualReason.trim() || change.isPending || !next} onClick={async () => { if (next) { await go(next, manualReason); setManual(false); setManualReason('') } }}>{t('common.confirm')}</Button>
               </div>
             </FormDialog>
 
