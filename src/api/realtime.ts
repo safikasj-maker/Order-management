@@ -17,6 +17,7 @@ export function useRealtimeSync(enabled: boolean) {
       timer = setTimeout(() => {
         qc.invalidateQueries({ queryKey: ['deliveries'] })
         qc.invalidateQueries({ queryKey: ['orders'] })
+        qc.invalidateQueries({ queryKey: ['reports'] })
       }, 300)
     }
     const channel = supabase.channel('stops-and-orders')

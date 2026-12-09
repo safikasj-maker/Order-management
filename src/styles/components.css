@@ -106,3 +106,14 @@ fieldset.stop{border:1px solid var(--line);border-radius:var(--radius-lg);paddin
 .export{display:flex;justify-content:flex-end;gap:var(--space-2);margin:var(--space-4) 0 var(--space-2);flex-wrap:wrap}
 .check{display:flex;align-items:center;gap:var(--space-2);margin-bottom:var(--space-3)}
 .table .num{text-align:right;white-space:nowrap}
+
+/* Dashboard */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-4)}
+.tile{display:flex;flex-direction:column;gap:var(--space-1);color:var(--ink);text-decoration:none;margin:0}
+.tile:hover{border-color:var(--brand)}
+.tile:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.tile__label{color:var(--muted);font:600 14px/20px var(--font-sans)}
+.tile__value{font:800 32px/40px var(--font-sans)}
+.tile__note{color:var(--muted);font-size:13px;line-height:18px}
+.tile--alert{border-color:var(--danger,#d64545)}
+.tile--alert .tile__value{color:var(--danger,#d64545)}

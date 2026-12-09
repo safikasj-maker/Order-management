@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './components/AppLayout'
-import { AdminDashboard, NoAccess } from './pages/pages'
+import { NoAccess } from './pages/pages'
+import AdminDashboard from './pages/admin/DashboardPage'
 import { ForgotPassword, Login, ResetPassword } from './pages/auth'
 import ProductsPage from './pages/admin/ProductsPage'
 import UsersPage from './pages/admin/UsersPage'

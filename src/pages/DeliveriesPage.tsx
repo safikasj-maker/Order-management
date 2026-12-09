@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useAssignStop, useDrivers, useStops, useUnassignStop, type Conflict, type StopFilters } from '../api/deliveries'
 import { todayLocal } from '../api/orders'
 import { errorMessage } from '../api/errors'
@@ -14,7 +14,10 @@ type Pending = { stopId: string; driverId: string; driverName: string; conflicts
 
 export default function DeliveriesPage() {
   const today = todayLocal()
-  const [f, setF] = useState<StopFilters>({ from: today, to: today, driver: '', status: '' })
+  // /deliveries?status=failed (from the dashboard) shows failed stops of any day.
+  const [params] = useSearchParams()
+  const failedOnly = params.get('status') === 'failed'
+  const [f, setF] = useState<StopFilters>(failedOnly ? { from: '', to: '', driver: '', status: 'failed' } : { from: today, to: today, driver: '', status: '' })
   const stops = useStops(f)
   const drivers = useDrivers()
   const assign = useAssignStop()

@@ -230,7 +230,7 @@ export default function ReportsPage() {
   const [params, setParams] = useSearchParams()
   const tab: Tab = TABS.find((t) => t.id === params.get('tab'))?.id ?? 'sales'
   const today = businessToday()
-  const [preset, setPreset] = useState<Preset>('month')
+  const [preset, setPreset] = useState<Preset>(params.get('range') === 'today' ? 'today' : 'month')
   const [custom, setCustom] = useState<Range>(() => presetRange('month', today))
   const [chosenBucket, setBucket] = useState<Bucket | ''>('')
   const [limitUnpaid, setLimitUnpaid] = useState(false)

@@ -1,15 +1,5 @@
 import { Link } from 'react-router'
-import { Badge, Card } from '../components/ui'
-
-const Page = ({ title, note }: { title: string; note: string }) => (
-  <>
-    <h1>{title}</h1>
-    <p className="muted">{note}</p>
-    <Card><Badge>Placeholder</Badge><p style={{ marginTop: 12 }}>Built in a later task.</p></Card>
-  </>
-)
-
-export const AdminDashboard = () => <Page title="Dashboard" note="Admin landing: today's orders, unpaid count." />
+import { Card } from '../components/ui'
 
 /** Shown inside the app layout when a signed-in user opens a page their role can't use. */
 export const NoAccess = () => (

@@ -46,3 +46,18 @@ export const useUnpaidReport = (r: Range | null, enabled: boolean) => useQuery({
   enabled,
   queryFn: () => fetchAll<UnpaidRow>((a, b) => supabase.rpc('report_unpaid', r ? { p_from: r.from, p_to: r.to } : {}).range(a, b)),
 })
+
+export type Dashboard = {
+  today: string
+  due_today: number; orders_today: number; sales_today: number
+  unpaid_count: number; unpaid_amount: number; failed_stops: number
+}
+
+export const useDashboard = () => useQuery({
+  queryKey: ['reports', 'dashboard'],
+  queryFn: async () => {
+    const res = await supabase.rpc('report_dashboard')
+    if (res.error) throw res.error
+    return res.data as unknown as Dashboard
+  },
+})
