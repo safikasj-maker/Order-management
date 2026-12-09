@@ -456,6 +456,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      report_sales: {
+        Args: { p_from: string; p_to: string; p_bucket?: string }
+        Returns: { period: string; orders: number; sales: number; collected: number; outstanding: number }[]
+      }
+      report_best_sellers: {
+        Args: { p_from: string; p_to: string }
+        Returns: { product_id: string; product_name: string; quantity: number; item_value: number }[]
+      }
+      report_customers: {
+        Args: { p_from: string; p_to: string }
+        Returns: { customer_id: string; name: string; phone: string; orders: number; spend: number; all_time_orders: number; is_repeat: boolean; last_order: string }[]
+      }
+      report_unpaid: {
+        Args: { p_from?: string; p_to?: string }
+        Returns: { order_id: string; order_no: number; customer_name: string; customer_phone: string; order_date: string; status: Database["public"]["Enums"]["order_status"]; total: number; paid: number; balance: number; age_days: number }[]
+      }
+      report_dashboard: {
+        Args: never
+        Returns: Json
+      }
       change_stop_status: {
         Args: { p_stop_id: string; p_new: Database["public"]["Enums"]["stop_status"]; p_reason?: string }
         Returns: Json
