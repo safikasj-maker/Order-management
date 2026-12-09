@@ -8,6 +8,7 @@ const links: { to: string; label: string; roles: Profile['role'][] }[] = [
   { to: '/orders', label: 'Orders', roles: ['admin', 'staff'] },
   { to: '/deliveries', label: 'Deliveries', roles: ['admin', 'staff'] },
   { to: '/customers', label: 'Customers', roles: ['admin', 'staff'] },
+  { to: '/reports', label: 'Reports', roles: ['admin'] },
   { to: '/admin/products', label: 'Products', roles: ['admin'] },
   { to: '/admin/users', label: 'Users', roles: ['admin'] },
   { to: '/deliveries/mine', label: 'My Deliveries', roles: ['driver'] },

@@ -4,6 +4,7 @@ import { AdminDashboard, NoAccess } from './pages/pages'
 import { ForgotPassword, Login, ResetPassword } from './pages/auth'
 import ProductsPage from './pages/admin/ProductsPage'
 import UsersPage from './pages/admin/UsersPage'
+import ReportsPage from './pages/admin/ReportsPage'
 import OrdersPage from './pages/OrdersPage'
 import DeliveriesPage from './pages/DeliveriesPage'
 import MyDeliveries from './pages/MyDeliveriesPage'
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/products" element={<ProductsPage />} />
             <Route path="/admin/users" element={<UsersPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
           </Route>
           <Route element={<RequireRole roles={['admin', 'staff']} />}>
             <Route path="/orders" element={<OrdersPage />} />
