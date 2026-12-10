@@ -6,11 +6,13 @@ import { ForgotPassword, Login, ResetPassword } from './pages/auth'
 import ProductsPage from './pages/admin/ProductsPage'
 import UsersPage from './pages/admin/UsersPage'
 import ReportsPage from './pages/admin/ReportsPage'
+import BusinessPage from './pages/admin/BusinessPage'
 import OrdersPage from './pages/OrdersPage'
 import DeliveriesPage from './pages/DeliveriesPage'
 import MyDeliveries from './pages/MyDeliveriesPage'
 import EditOrderPage from './pages/EditOrderPage'
 import OrderDetailPage from './pages/OrderDetailPage'
+import { InvoicePage, SlipPage } from './pages/PrintPages'
 import NewOrderPage from './pages/NewOrderPage'
 import CustomersPage from './pages/admin/CustomersPage'
 import { landingPath, useAuth } from './auth/AuthProvider'
@@ -38,12 +40,15 @@ export default function App() {
             <Route path="/admin/products" element={<ProductsPage />} />
             <Route path="/admin/users" element={<UsersPage />} />
             <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/admin/business" element={<BusinessPage />} />
           </Route>
           <Route element={<RequireRole roles={['admin', 'staff']} />}>
             <Route path="/orders" element={<OrdersPage />} />
             <Route path="/orders/new" element={<NewOrderPage />} />
             <Route path="/orders/:id" element={<OrderDetailPage />} />
             <Route path="/orders/:id/edit" element={<EditOrderPage />} />
+            <Route path="/orders/:id/slip" element={<SlipPage />} />
+            <Route path="/orders/:id/invoice" element={<InvoicePage />} />
             <Route path="/customers" element={<CustomersPage />} />
             <Route path="/deliveries" element={<DeliveriesPage />} />
           </Route>

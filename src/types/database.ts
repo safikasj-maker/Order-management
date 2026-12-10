@@ -13,6 +13,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      business_settings: {
+        Row: {
+          address: string
+          footer_note: string
+          id: boolean
+          logo_path: string | null
+          name: string
+          phone: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: never
+        Update: {
+          address?: string
+          footer_note?: string
+          logo_path?: string | null
+          name?: string
+          phone?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           address: string | null

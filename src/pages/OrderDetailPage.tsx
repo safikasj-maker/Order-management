@@ -108,6 +108,8 @@ export default function OrderDetailPage() {
                 )}
                 {prev && <Button variant="ghost" onClick={() => setBacking(true)}>Move back to {STATUS_LABEL[prev].toLowerCase()}…</Button>}
                 {editable && <Link to={`/orders/${order.id}/edit`} className="fd-btn fd-btn--quiet">Edit order</Link>}
+                <Link to={`/orders/${order.id}/slip`} className="fd-btn fd-btn--ghost">Print slip</Link>
+                <Link to={`/orders/${order.id}/invoice`} className="fd-btn fd-btn--ghost">Print invoice</Link>
                 <Button variant="quiet" onClick={() => setReordering(true)}>Reorder</Button>
                 {canCancel && <Button variant="ghost" onClick={() => setCancelling(true)}>Cancel order</Button>}
                 {!next && <span className="muted">No further steps.</span>}

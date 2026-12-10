@@ -11,6 +11,7 @@ const links: { to: string; label: string; roles: Profile['role'][] }[] = [
   { to: '/reports', label: 'Reports', roles: ['admin'] },
   { to: '/admin/products', label: 'Products', roles: ['admin'] },
   { to: '/admin/users', label: 'Users', roles: ['admin'] },
+  { to: '/admin/business', label: 'Business', roles: ['admin'] },
   { to: '/deliveries/mine', label: 'My Deliveries', roles: ['driver'] },
 ]
 
