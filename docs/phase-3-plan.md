@@ -44,3 +44,19 @@
 | "Sales today" (order date) is confused with "orders due today" | Label both plainly on the dashboard and say "by order date" on Reports |
 | Editing an order changes past figures | Expected: totals follow the order as it is now, on its original order date |
 | Test orders distort the figures | Clear test data before the exit check or before go-live |
+
+## Exit check result (3D, 2026-12-10)
+Run on the live database as an admin, comparing each report with a direct sum over the raw tables (2 live orders, none cancelled):
+
+| Check | Raw data | Report |
+|---|---|---|
+| Orders counted | 2 | 2 |
+| Sales | RM 68.00 | RM 68.00 |
+| Collected | RM 0.00 | RM 0.00 |
+| Best sellers: quantity / item value | 6 / RM 68.00 | 6 / RM 68.00 |
+| Unpaid: orders / amount owed | 2 / RM 68.00 | 2 / RM 68.00 |
+| Dashboard: failed deliveries | 1 (order 10, "Customer not home") | 1 |
+
+- Report test file `supabase/tests/reports.test.sql`: 24 of 24 passed, including 10,000 orders (slowest report 138 ms) and refusal for staff, drivers, a deactivated admin and signed-out callers. No database change since.
+- Security advisors: nothing new from Phase 3. Still open from before: leaked-password protection (dashboard switch) and `rls_auto_enable` (platform function).
+- Not covered by automated checks, left to the manual sweep: opening a downloaded Excel and CSV file, and Staff and Driver being refused in the browser.
