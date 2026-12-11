@@ -52,7 +52,8 @@ p{margin:0 0 var(--space-3)}
 .fd-textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .dialog{border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--card);color:var(--ink);padding:var(--space-6);max-width:440px;width:calc(100% - 32px);box-shadow:var(--shadow-lg)}
 .dialog::backdrop{background:rgba(23,37,42,.5)}
-.dialog__actions{display:flex;justify-content:flex-end;gap:var(--space-3);margin-top:var(--space-4)}
+.dialog__actions{display:flex;justify-content:flex-end;gap:var(--space-3);margin-top:var(--space-4);flex-wrap:wrap}
+.dialog__actions .fd-btn{white-space:nowrap}
 .toasts{position:fixed;right:var(--space-4);bottom:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);z-index:50}
 .toast{padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-md);font:600 14px/20px var(--font-sans)}
 .toast--success{border-left:4px solid var(--success)}
@@ -153,3 +154,5 @@ fieldset.stop{border:1px solid var(--line);border-radius:var(--radius-lg);paddin
   .sheet__table tr,.sheet__notes{break-inside:avoid}
 }
 @media (max-width:767px){.sheet{padding:20px 16px}.watermark{font-size:56px}}
+
+.alert-prompt{margin:0 0 var(--space-3);padding:var(--space-3) var(--space-4);border:1px solid var(--brand);border-radius:var(--radius-lg);background:var(--brand-tint);color:var(--ink)}

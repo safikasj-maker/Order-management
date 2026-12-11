@@ -20,6 +20,7 @@ vi.mock('../api/orders', () => ({
 }))
 vi.mock('../api/products', () => ({ useProducts: () => ({ data: [], isLoading: false }) }))
 vi.mock('../components/Toast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
+vi.mock('./OrderMessages', () => ({ default: () => null })) // covered by orderMessages.test.tsx
 
 import OrderDetailPage from './OrderDetailPage'
 

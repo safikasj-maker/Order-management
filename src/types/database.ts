@@ -128,6 +128,21 @@ export type Database = {
           },
         ]
       }
+      order_messages: {
+        Row: {
+          body: string | null
+          channel: string
+          created_at: string
+          id: string
+          order_id: string
+          sent_by: string | null
+          status: "sent" | "skipped"
+          trigger: "confirmed" | "edited" | "ready" | "out_for_delivery" | "cancelled"
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       order_items: {
         Row: {
           created_at: string
@@ -477,6 +492,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      log_order_message: {
+        Args: { p_order_id: string; p_trigger: string; p_status: string; p_body?: string }
+        Returns: string
+      }
       report_sales: {
         Args: { p_from: string; p_to: string; p_bucket?: string }
         Returns: { period: string; orders: number; sales: number; collected: number; outstanding: number }[]

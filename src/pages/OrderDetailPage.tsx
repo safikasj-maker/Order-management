@@ -10,6 +10,8 @@ import { useToast } from '../components/Toast'
 import { Badge, Button, Card } from '../components/ui'
 import { formatDateTime, formatMoney, formatPhone, parseMoney, PAYMENT_METHODS, paymentMethodLabel } from '../lib/format'
 import { progressLabel, STOP_STATUS_LABEL } from '../lib/deliveries'
+import { TRIGGER_LABEL, type Trigger } from '../lib/messages'
+import OrderMessages from './OrderMessages'
 import { ACTION_LABEL, nextStatus, previousStatus, reorderPreview, STATUS_LABEL } from '../lib/orderStatus'
 import { t } from '../i18n'
 
@@ -160,6 +162,8 @@ export default function OrderDetailPage() {
               {canPay && <Button onClick={() => { setAmount(String(balance)); setMethod(''); setPaying(true) }}>Record payment</Button>}
             </Card>
 
+            <OrderMessages order={order} items={items} stops={stops} payments={payments} customer={cust} events={events} />
+
             <Card>
               <h2>History</h2>
               <ul className="history">
@@ -170,6 +174,7 @@ export default function OrderDetailPage() {
                     {e.event_type === 'created' ? 'created the order'
                       : e.event_type === 'edited' ? 'edited the order'
                       : e.event_type === 'cancelled' ? 'cancelled the order'
+                      : e.event_type.startsWith('message_') ? `${e.event_type === 'message_sent' ? 'marked as sent' : 'skipped'}: ${TRIGGER_LABEL[(e.details as { trigger?: Trigger } | null)?.trigger ?? 'confirmed'].toLowerCase()} message`
                       : e.event_type.startsWith('stop_') ? stopEventText(e.event_type, e.details as StopDetails | null)
                       : e.event_type === 'payment_recorded' ? `recorded a payment of ${formatMoney((e.details as { amount?: number } | null)?.amount)} (${paymentMethodLabel((e.details as { method?: string } | null)?.method)})`
                       : e.event_type === 'status_changed' ? `${STATUS_LABEL[e.from_status!]} → ${STATUS_LABEL[e.to_status!]}`
