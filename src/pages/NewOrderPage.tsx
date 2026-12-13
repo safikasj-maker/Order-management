@@ -100,7 +100,7 @@ export default function NewOrderPage({ edit }: { edit?: EditConfig }) {
             {form.updateCustomer && (
               <>
                 <TextField label="Name" value={form.customerName} onChange={(e) => patch({ customerName: e.target.value })} />
-                <TextField label="Phone" value={form.customerPhone} onChange={(e) => patch({ customerPhone: e.target.value })} />
+                <TextField label="Phone" type="tel" value={form.customerPhone} onChange={(e) => patch({ customerPhone: e.target.value })} />
                 <TextField label="Address" value={form.customerAddress} onChange={(e) => patch({ customerAddress: e.target.value })} />
               </>
             )}
@@ -125,7 +125,7 @@ export default function NewOrderPage({ edit }: { edit?: EditConfig }) {
             )}
             <p className="muted">Not found? Enter a new customer:</p>
             <TextField label="Name" value={form.customerName} error={show('customerName')} onChange={(e) => patch({ customerName: e.target.value })} />
-            <TextField label="Phone" value={form.customerPhone} error={show('customerPhone')} onChange={(e) => patch({ customerPhone: e.target.value })} />
+            <TextField label="Phone" type="tel" value={form.customerPhone} error={show('customerPhone')} onChange={(e) => patch({ customerPhone: e.target.value })} />
             <TextField label="Address (optional)" value={form.customerAddress} onChange={(e) => patch({ customerAddress: e.target.value })} />
           </>
         )}
@@ -148,7 +148,7 @@ export default function NewOrderPage({ edit }: { edit?: EditConfig }) {
             <legend>Stop {i + 1}</legend>
             <TextField label="Address" value={s.address} error={show(`stop${i}.address`)} onChange={(e) => patchStop(i, { address: e.target.value })} />
             <TextField label="Contact name" value={s.contactName} onChange={(e) => patchStop(i, { contactName: e.target.value })} />
-            <TextField label="Contact phone" value={s.contactPhone} error={show(`stop${i}.contactPhone`)} onChange={(e) => patchStop(i, { contactPhone: e.target.value })} />
+            <TextField label="Contact phone" type="tel" value={s.contactPhone} error={show(`stop${i}.contactPhone`)} onChange={(e) => patchStop(i, { contactPhone: e.target.value })} />
             <TextField label="Window from" type="time" value={s.slotStart} onChange={(e) => patchStop(i, { slotStart: e.target.value })} />
             <TextField label="Window to" type="time" value={s.slotEnd} error={show(`stop${i}.slot`)} onChange={(e) => patchStop(i, { slotEnd: e.target.value })} />
             <TextField label="Stop notes" value={s.notes} onChange={(e) => patchStop(i, { notes: e.target.value })} />
@@ -182,7 +182,7 @@ export default function NewOrderPage({ edit }: { edit?: EditConfig }) {
               <option value="">Choose…</option>
               {active.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatMoney(p.price)}</option>)}
             </SelectField>
-            <TextField label="Quantity" type="number" min={1} disabled={restricted} value={it.quantity}
+            <TextField label="Quantity" type="number" inputMode="numeric" min={1} disabled={restricted} value={it.quantity}
               onChange={(e) => patch({ items: form.items.map((x, idx) => (idx === i ? { ...x, quantity: Number(e.target.value) } : x)) })} />
             {!restricted && <Button type="button" variant="ghost" small onClick={() => patch({ items: form.items.filter((_, idx) => idx !== i) })}>Remove</Button>}
           </div>

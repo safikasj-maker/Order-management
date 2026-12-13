@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { landingPath, useAuth } from '../auth/AuthProvider'
+import { AccountError } from '../auth/guards'
 import { Button, Card } from '../components/ui'
 import { supabase } from '../lib/supabase'
 
@@ -23,13 +24,14 @@ const Error = ({ msg }: { msg: string | null }) =>
   msg ? <p role="alert" style={{ color: 'var(--danger)' }}>{msg}</p> : null
 
 export function Login() {
-  const { session, profile, loading, blockedReason, signIn, clearBlocked } = useAuth()
+  const { session, profile, loading, loadFailed, blockedReason, signIn, clearBlocked } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   if (!loading && session && profile) return <Navigate to={landingPath[profile.role]} replace />
+  if (!loading && session && loadFailed) return <AccountError />
 
   async function submit(e: FormEvent) {
     e.preventDefault()

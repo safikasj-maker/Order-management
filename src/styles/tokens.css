@@ -1,5 +1,6 @@
 /* Design tokens — source: Claude Design system "Foodora" (tokens.json). Single place to update. */
 :root {
+  color-scheme: light dark; /* native date pickers and dropdowns follow the theme */
   --palette-ink: #17252a; --palette-teal: #2b7a78; --palette-aqua: #3aafa9;
   --palette-mint: #def2f1; --palette-white: #feffff;
 

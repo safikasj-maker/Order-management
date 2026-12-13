@@ -15,6 +15,7 @@ type Props<T> = {
 
 /** One place for loading / error / empty states so every list and detail page behaves the same. */
 export function QueryState<T>({ query, isEmpty, emptyText, emptyAction, children }: Props<T>) {
+  if (query.isPending && query.fetchStatus === 'paused') return <Card><p role="status">{t('common.offlineWaiting')}</p></Card>
   if (query.isPending) return <p className="muted" role="status">{t('common.loading')}</p>
   if (query.isError) {
     return (

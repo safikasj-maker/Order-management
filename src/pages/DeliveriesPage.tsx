@@ -78,18 +78,18 @@ export default function DeliveriesPage() {
               )}
               <Card>
                 <div className="table-wrap">
-                  <table className="table">
+                  <table className="table table--stack">
                     <thead><tr><th>Order</th><th>Stop</th><th>Address</th><th>Window</th><th>Driver</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                       {attentionOrder(rows).map((s) => {
                         const locked = s.status === 'out_for_delivery' || s.status === 'delivered' || s.orders.status === 'completed'
                         return (
                           <tr key={s.id} className={s.status === 'failed' ? 'row-failed' : undefined}>
-                            <td><Link to={`/orders/${s.order_id}`}>#{s.orders.order_no}</Link><br /><span className="muted">{s.orders.customers?.name}</span></td>
-                            <td>{s.seq} of {s.orders.order_stops.length}<br /><span className="muted">{progressLabel(s.orders.order_stops)}</span></td>
-                            <td>{s.address}{s.contact_name ? <><br /><span className="muted">{s.contact_name}</span></> : null}</td>
-                            <td>{slotLabel(s.slot_start, s.slot_end) || <span className="muted">Any time</span>}</td>
-                            <td>
+                            <td data-label="Order"><Link to={`/orders/${s.order_id}`}>#{s.orders.order_no}</Link><br /><span className="muted">{s.orders.customers?.name}</span></td>
+                            <td data-label="Stop">{s.seq} of {s.orders.order_stops.length}<br /><span className="muted">{progressLabel(s.orders.order_stops)}</span></td>
+                            <td data-label="Address">{s.address}{s.contact_name ? <><br /><span className="muted">{s.contact_name}</span></> : null}</td>
+                            <td data-label="Window">{slotLabel(s.slot_start, s.slot_end) || <span className="muted">Any time</span>}</td>
+                            <td data-label="Driver">
                               {locked ? (s.profiles?.name || <span className="muted">—</span>) : (
                                 <select aria-label={`Driver for order ${s.orders.order_no} stop ${s.seq}`} value={s.driver_id ?? ''} disabled={assign.isPending}
                                   onChange={(e) => e.target.value && doAssign(s.id, e.target.value)}>
@@ -98,7 +98,7 @@ export default function DeliveriesPage() {
                                 </select>
                               )}
                             </td>
-                            <td>
+                            <td data-label="Status">
                               <Badge>{STOP_STATUS_LABEL[s.status]}</Badge>
                               {s.status === 'failed' && s.failure_reason && <><br /><span className="field__error">{s.failure_reason}</span></>}
                             </td>

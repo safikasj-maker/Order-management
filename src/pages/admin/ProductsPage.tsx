@@ -81,14 +81,14 @@ export default function ProductsPage() {
       <QueryState query={products} isEmpty={(d) => d.length === 0} emptyText="No products yet. Add your first product.">
         {(rows) => (
           <div className="fd-card table-wrap">
-            <table className="table">
+            <table className="table table--stack">
               <thead><tr><th>Name</th><th>Price</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {rows.filter((p) => showInactive || p.active).map((p) => (
                   <tr key={p.id}>
-                    <td>{p.name}</td>
-                    <td>{formatMoney(p.price)}</td>
-                    <td>{p.active ? <Badge>ACTIVE</Badge> : <Badge>INACTIVE</Badge>}</td>
+                    <td data-label="Name">{p.name}</td>
+                    <td data-label="Price">{formatMoney(p.price)}</td>
+                    <td data-label="Status">{p.active ? <Badge>ACTIVE</Badge> : <Badge>INACTIVE</Badge>}</td>
                     <td className="row-actions">
                       <Button variant="ghost" small onClick={() => setEditing(p)}>{t('common.edit')}</Button>
                       <Button variant="quiet" small onClick={() => toggleActive(p)}>{p.active ? 'Deactivate' : 'Reactivate'}</Button>

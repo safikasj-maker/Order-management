@@ -47,19 +47,19 @@ export default function OrdersPage() {
         {(d) => (
           <>
             <div className="fd-card table-wrap">
-              <table className="table">
+              <table className="table table--stack">
                 <thead><tr><th>#</th><th>Customer</th><th>Due</th><th>Type</th><th>Status</th><th>Payment</th><th>Total</th></tr></thead>
                 <tbody>
                   {d.rows.map((o) => (
                     <tr key={o.id} className="clickable" tabIndex={0} onClick={() => navigate(`/orders/${o.id}`)}
                       onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/orders/${o.id}`) }}>
-                      <td><Link to={`/orders/${o.id}`} onClick={(e) => e.stopPropagation()}>#{o.order_no}</Link></td>
-                      <td>{o.customers?.name}<br /><span className="muted">{formatPhone(o.customers?.phone)}</span></td>
-                      <td>{formatDateTime(o.due_at)}</td>
-                      <td>{o.order_type === 'delivery' ? 'Delivery' : 'Pickup'}</td>
-                      <td><Badge>{STATUS_LABEL[o.status]}</Badge></td>
-                      <td>{o.payment_status === 'paid' ? 'Paid' : 'Unpaid'}</td>
-                      <td>{formatMoney(o.total)}</td>
+                      <td data-label="Order"><Link to={`/orders/${o.id}`} onClick={(e) => e.stopPropagation()}>#{o.order_no}</Link></td>
+                      <td data-label="Customer">{o.customers?.name}<br /><span className="muted">{formatPhone(o.customers?.phone)}</span></td>
+                      <td data-label="Due">{formatDateTime(o.due_at)}</td>
+                      <td data-label="Type">{o.order_type === 'delivery' ? 'Delivery' : 'Pickup'}</td>
+                      <td data-label="Status"><Badge>{STATUS_LABEL[o.status]}</Badge></td>
+                      <td data-label="Payment">{o.payment_status === 'paid' ? 'Paid' : 'Unpaid'}</td>
+                      <td data-label="Total">{formatMoney(o.total)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -16,12 +16,13 @@ import { InvoicePage, SlipPage } from './pages/PrintPages'
 import NewOrderPage from './pages/NewOrderPage'
 import CustomersPage from './pages/admin/CustomersPage'
 import { landingPath, useAuth } from './auth/AuthProvider'
-import { Loading, RequireAuth, RequireRole } from './auth/guards'
+import { AccountError, Loading, RequireAuth, RequireRole } from './auth/guards'
 
 /** "/" sends a signed-in user to their role's landing page, others to login. */
 function RoleHome() {
-  const { loading, profile } = useAuth()
+  const { loading, session, profile, loadFailed } = useAuth()
   if (loading) return <Loading />
+  if (session && loadFailed) return <AccountError />
   return <Navigate to={profile ? landingPath[profile.role] : '/login'} replace />
 }
 

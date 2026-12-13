@@ -5,9 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import './index.css'
 import App from './App'
 import { AuthProvider } from './auth/AuthProvider'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { OfflineNotice } from './components/OfflineNotice'
 import { ToastProvider } from './components/Toast'
 
-const queryClient = new QueryClient()
+// Saves fail straight away when offline, rather than waiting and being sent later without anyone noticing.
+const queryClient = new QueryClient({ defaultOptions: { mutations: { networkMode: 'always' } } })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -15,7 +18,8 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <ToastProvider>
         <AuthProvider>
-          <App />
+          <OfflineNotice />
+          <ErrorBoundary><App /></ErrorBoundary>
         </AuthProvider>
         </ToastProvider>
       </BrowserRouter>

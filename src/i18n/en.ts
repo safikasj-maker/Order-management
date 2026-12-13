@@ -7,6 +7,7 @@ export const en = {
   'common.edit': 'Edit',
   'common.search': 'Search',
   'common.loading': 'Loading…',
+  'common.offlineWaiting': "You're offline. This will load when the connection is back.",
   'common.retry': 'Try again',
   'common.required': 'This field is required',
   'common.error': 'Something went wrong. Please try again.',

@@ -14,6 +14,9 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<string | null>
   signOut: () => Promise<void>
   clearBlocked: () => void
+  /** The signed-in account could not be looked up (usually a poor connection); the session is kept. */
+  loadFailed: boolean
+  retry: () => void
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -24,6 +27,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionReady, setSessionReady] = useState(false)
   const [profileLoading, setProfileLoading] = useState(false)
   const [blockedReason, setBlockedReason] = useState<string | null>(null)
+
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -38,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id ?? null
 
   useEffect(() => {
+    setLoadFailed(false)
     if (!userId) {
       setProfile(null)
       return
@@ -51,8 +58,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .maybeSingle()
       .then(async ({ data, error }) => {
         if (cancelled) return
-        if (error || !data || !data.active) {
-          // No profile, lookup failed, or deactivated: refuse access.
+        if (error) {
+          setLoadFailed(true)
+          setProfileLoading(false)
+          return
+        }
+        if (!data || !data.active) {
+          // No profile, or deactivated: refuse access.
           setBlockedReason(
             data && !data.active
               ? 'This account is deactivated or not yet activated. Ask an admin.'
@@ -69,7 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [userId, attempt])
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), [])
 
   const signIn = useCallback(async (email: string, password: string) => {
     setBlockedReason(null)
@@ -85,15 +99,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthState>(
     () => ({
-      loading: !sessionReady || (!!userId && profileLoading) || (!!userId && !profile && !blockedReason),
+      loading: !sessionReady || (!!userId && profileLoading) || (!!userId && !profile && !blockedReason && !loadFailed),
       session,
       profile,
       blockedReason,
       signIn,
       signOut,
       clearBlocked,
+      loadFailed,
+      retry,
     }),
-    [sessionReady, userId, profileLoading, profile, blockedReason, session, signIn, signOut, clearBlocked],
+    [sessionReady, userId, profileLoading, profile, blockedReason, session, signIn, signOut, clearBlocked, loadFailed, retry],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

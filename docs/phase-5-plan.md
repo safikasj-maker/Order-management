@@ -96,3 +96,22 @@ Defaults taken unless you say otherwise: error records stay inside Supabase; the
 - The other database test files were not re-run in this sitting (no database connection for running files directly; only the permission checks changed).
 - No Content-Security-Policy header yet.
 - "Driver 2" was invited and never accepted, so the invite email is still unverified.
+
+## 5B results (2026-12-14)
+
+### Changed
+- Phone navigation: an admin sees Dashboard, Orders, Deliveries and "More". Staff and drivers need no "More".
+- Order, delivery, customer, product and user lists show as cards on a phone. Customers, Products and Users had been spilling off the side of the screen.
+- Larger tap targets, 16px form text (stops iPhones zooming in), phone and number keyboards, messages that no longer cover the bottom bar.
+- A crash now shows "Something went wrong" with a Reload button instead of a blank page.
+- Offline: a banner; a page with nothing loaded says so; a save fails at once instead of waiting and being sent later.
+- A failed account lookup (poor connection) no longer signs the person out; it offers "Try again".
+- Skip-to-content link, visible focus on clickable rows, themed links and date pickers.
+
+### Checked
+- 115 front-end tests and the production build pass.
+- In the browser at 375px with made-up data: every admin page and the driver screen have no sideways scroll; no unlabelled field or unnamed button; no text below 4.5:1 contrast (checked in light mode). Order entry, delivery board, driver screen and the menu viewed, some in dark mode too.
+
+### Not checked
+- A real phone, and a full order and delivery run against the live database. Both are part of user testing once the site builds again.
+- Contrast was not measured in dark mode.

@@ -104,15 +104,15 @@ export default function UsersPage() {
       <QueryState query={users} isEmpty={(d) => d.length === 0}>
         {(rows) => (
           <div className="fd-card table-wrap">
-            <table className="table">
+            <table className="table table--stack">
               <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {rows.map((u) => (
                   <tr key={u.id}>
-                    <td>{u.name || <span className="muted">(no name)</span>}{u.id === profile?.id && <span className="muted"> (you)</span>}</td>
-                    <td>{u.email}</td>
-                    <td>{ROLE_LABEL[u.role]}</td>
-                    <td>{u.active ? <Badge>ACTIVE</Badge> : <Badge>INACTIVE</Badge>}</td>
+                    <td data-label="Name">{u.name || <span className="muted">(no name)</span>}{u.id === profile?.id && <span className="muted"> (you)</span>}</td>
+                    <td data-label="Email">{u.email}</td>
+                    <td data-label="Role">{ROLE_LABEL[u.role]}</td>
+                    <td data-label="Status">{u.active ? <Badge>ACTIVE</Badge> : <Badge>INACTIVE</Badge>}</td>
                     <td className="row-actions"><Button variant="ghost" small onClick={() => setEditing(u)}>{t('common.edit')}</Button></td>
                   </tr>
                 ))}

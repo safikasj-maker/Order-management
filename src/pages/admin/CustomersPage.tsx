@@ -152,14 +152,14 @@ export default function CustomersPage() {
       <QueryState query={customers} isEmpty={(d) => d.length === 0} emptyText={search ? 'No customers match your search.' : 'No customers yet.'}>
         {(rows) => (
           <div className="fd-card table-wrap">
-            <table className="table">
+            <table className="table table--stack">
               <thead><tr><th>Name</th><th>Phone</th><th>Address</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {rows.map((c) => (
                   <tr key={c.id}>
-                    <td>{c.name}</td>
-                    <td>{formatPhone(c.phone)}</td>
-                    <td>{c.address}</td>
+                    <td data-label="Name">{c.name}</td>
+                    <td data-label="Phone">{formatPhone(c.phone)}</td>
+                    <td data-label="Address">{c.address}</td>
                     <td className="row-actions">
                       <Button variant="ghost" small onClick={() => setHistory(c)}>Orders</Button>
                       <Button variant="ghost" small onClick={() => setEditing(c)}>{t('common.edit')}</Button>
