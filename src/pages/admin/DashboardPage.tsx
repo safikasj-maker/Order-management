@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
+import { useLastBackup } from '../../api/backup'
 import { useDashboard, type Dashboard } from '../../api/reports'
 import { QueryState } from '../../components/QueryState'
+import { backupDue } from '../../lib/backup'
 import { formatDate, formatMoney } from '../../lib/format'
 
 type Tile = { label: string; value: string | number; note: string; to: string; alert?: boolean }
@@ -17,12 +19,16 @@ export function tiles(d: Dashboard): Tile[] {
 
 export default function DashboardPage() {
   const q = useDashboard()
+  const backup = useLastBackup()
   return (
     <>
       <div className="page-head">
         <h1>Dashboard</h1>
         <Link to="/orders/new" className="fd-btn">New order</Link>
       </div>
+      {backup.isSuccess && backupDue(backup.data) && (
+        <p className="alert-prompt">{backup.data ? 'It has been a week since the last backup.' : 'No backup has been made yet.'} <Link to="/admin/data">Back up now</Link></p>
+      )}
       <QueryState query={q}>
         {(d) => (
           <>

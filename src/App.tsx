@@ -7,6 +7,7 @@ import ProductsPage from './pages/admin/ProductsPage'
 import UsersPage from './pages/admin/UsersPage'
 import ReportsPage from './pages/admin/ReportsPage'
 import BusinessPage from './pages/admin/BusinessPage'
+import DataPage from './pages/admin/DataPage'
 import OrdersPage from './pages/OrdersPage'
 import DeliveriesPage from './pages/DeliveriesPage'
 import MyDeliveries from './pages/MyDeliveriesPage'
@@ -42,6 +43,7 @@ export default function App() {
             <Route path="/admin/users" element={<UsersPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/admin/business" element={<BusinessPage />} />
+            <Route path="/admin/data" element={<DataPage />} />
           </Route>
           <Route element={<RequireRole roles={['admin', 'staff']} />}>
             <Route path="/orders" element={<OrdersPage />} />

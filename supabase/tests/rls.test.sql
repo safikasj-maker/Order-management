@@ -210,7 +210,9 @@ insert into calls values
   ('report_best_sellers', $$select * from public.report_best_sellers(current_date, current_date)$$, false, false),
   ('report_customers', $$select * from public.report_customers(current_date, current_date)$$, false, false),
   ('report_unpaid', $$select * from public.report_unpaid(null, null)$$, false, false),
-  ('report_dashboard', $$select public.report_dashboard()$$, false, false);
+  ('report_dashboard', $select public.report_dashboard()$, false, false),
+  ('export_all', $select public.export_all()$, false, false),
+  ('log_client_error', $select public.log_client_error('rls')$, true, true);
 
 create function pg_temp.refused(q text) returns boolean language plpgsql as $$
 begin

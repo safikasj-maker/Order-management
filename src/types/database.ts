@@ -143,6 +143,18 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      backup_log: {
+        Row: { created_at: string; created_by: string; id: string }
+        Insert: { created_at?: string; created_by?: string; id?: string }
+        Update: never
+        Relationships: []
+      }
+      client_errors: {
+        Row: { created_at: string; id: string; message: string; path: string | null; stack: string | null; user_agent: string | null; user_id: string | null }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       order_items: {
         Row: {
           created_at: string
@@ -492,6 +504,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      export_all: { Args: never; Returns: Json }
+      log_client_error: {
+        Args: { p_message: string; p_stack?: string; p_path?: string; p_user_agent?: string }
+        Returns: undefined
+      }
       log_order_message: {
         Args: { p_order_id: string; p_trigger: string; p_status: string; p_body?: string }
         Returns: string

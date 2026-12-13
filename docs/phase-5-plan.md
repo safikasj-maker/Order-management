@@ -65,7 +65,7 @@ In this order:
 
 ## Decisions
 
-1. **Backups:** not decided yet (Free plan with a download button, or Pro). Needed before 5C.
+1. **Backups:** stay on the Free plan with a download button (decided 2026-12-14).
 2. **Real data:** imported from a spreadsheet you provide. I show a preview and import after you approve it. Needed at 5E: one sheet for products (name, category, price) and one for customers (name, phone, address).
 3. **Web address:** keep `order-management-u3gw.netlify.app`. The custom-domain step in 5E is skipped.
 
@@ -73,7 +73,7 @@ Defaults taken unless you say otherwise: error records stay inside Supabase; the
 
 ## Order of work
 
-5A and 5B can start now. 5C needs decision 1. 5D and 5E need the live site building again.
+5A to 5C are done. 5D and 5E need the live site building again.
 
 ## 5A results (2026-12-14)
 
@@ -115,3 +115,23 @@ Defaults taken unless you say otherwise: error records stay inside Supabase; the
 ### Not checked
 - A real phone, and a full order and delivery run against the live database. Both are part of user testing once the site builds again.
 - Contrast was not measured in dark mode.
+
+## 5C results (2026-12-14)
+
+### Added
+- Admin → **Data**: "Download backup" (restore file) and "Spreadsheet to read", with the date of the last backup. The dashboard reminds an admin after a week.
+- `scripts/restore-sql.mjs` and [restore.md](restore.md).
+- App errors: crashes are recorded (emails, phone numbers and ids stripped), shown to admins on the Data page, kept 30 days.
+
+This differs from the plan in one way: besides the spreadsheet there is a separate restore file, because a spreadsheet cannot be restored from reliably.
+
+### Checked
+- `backup.test.sql`: 19 of 19. A test order and customer were deleted and restored (rolled back).
+- Wrong roles refused for export and error recording: 8 of 8. Security advisors: only the expected new `SECURITY DEFINER` entry (`log_client_error`) and the Pro-only password setting.
+- 120 front-end tests and the build pass. Both downloads build in the browser with made-up data.
+
+### Not done
+- A restore from a real downloaded file (do it once in user testing).
+- A forced error on the live site, which waits for Netlify.
+- Netlify failed-deploy email: owner action (Project configuration → Notifications).
+- `rls.test.sql` lists the two new functions but was not re-run as a whole.
