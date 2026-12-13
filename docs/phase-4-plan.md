@@ -49,3 +49,21 @@
 | "Sent" recorded when it wasn't sent | Wording makes clear it is staff-confirmed; skipped is recorded too |
 | WhatsApp link opens with a wrong number | Use the saved canonical number; show it in the preview before opening |
 | Customer message text injection (names with odd characters) | Plain text only, link-encoded, tested with quotes and non-Latin names |
+
+## Exit check (4C)
+
+### Automated part (done 2026-12-13)
+- `supabase/tests/business-settings.test.sql`: 24 of 25 passed on the first run; the one failure was a wrong expectation (Supabase blocks direct SQL deletes on storage tables, the app deletes through the Storage API), corrected in the file. Covers who may read and change the settings and the logo bucket.
+- `supabase/tests/order-messages.test.sql`: 28 of 28 passed (admin and staff only, no direct writes, text rules, history events).
+- Front end: 110 tests and the production build pass (slip and invoice content, watermark rule, message wording, WhatsApp link encoding, which message is due, the send dialog).
+- Security advisors: nothing new. Performance advisors: one harmless note (no index on `business_settings.updated_by`, a one-row table).
+- Layout checked in the browser with sample data: slip, invoice, cancelled invoice, Business page, message panel and dialog, on desktop and phone width.
+
+### Manual part (needs the build deployed; not done)
+1. **Business page** (admin): enter the name, address, phone and a footer note; upload a PNG or JPG logo under 1 MB; confirm a 2 MB file and a `.svg` are refused; replace the logo; remove it.
+2. **Slip, 2-stop order:** Print slip shows 2 sheets, each with only its own stop's items and no prices. Open the browser's print preview and check page breaks on desktop and on a phone.
+3. **Invoice:** Print invoice shows the logo, items, fee, discount, total, paid and balance; Save as PDF opens correctly.
+4. **Cancelled order:** both documents carry the CANCELLED watermark and the invoice shows no balance due.
+5. **Staff** can print and send; a **driver** cannot reach `/orders/<id>/slip`, `/invoice` or `/admin/business`.
+6. **Messages:** a new order prompts for the confirmation; "Open in WhatsApp" opens WhatsApp with the right number and text; "Mark as sent" is disabled until WhatsApp was opened; Skip works; the order page shows who and when; History lists the events. Try a customer with a bad phone number.
+7. Move a pickup order to Ready and a delivery order to Out for delivery: the matching message is prompted. Edit an order after confirming: "order changed" is prompted. Cancel an order: the cancellation message is prompted.
