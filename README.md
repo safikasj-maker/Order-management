@@ -17,7 +17,7 @@ npm run dev                 # http://localhost:5173
 SQL migrations are in `supabase/migrations/` and are applied in filename order (via the Supabase dashboard/CLI/MCP). Regenerate `src/types/database.ts` after any schema change.
 
 ### RLS tests
-Paste [supabase/tests/rls.test.sql](supabase/tests/rls.test.sql) into the Supabase SQL editor (or `psql "$DATABASE_URL" -f ...`). It creates throwaway users and rows, checks every role, and **rolls back**. The last row reports `passed / failed / failures`; `failed` must be `0`. Assumes a dev database with no other orders or customers.
+Paste [supabase/tests/rls.test.sql](supabase/tests/rls.test.sql) into the Supabase SQL editor (or `psql "$DATABASE_URL" -f ...`). It creates throwaway users and rows, checks every role, and **rolls back**. The last row reports `passed / failed / failures`; `failed` must be `0`. It counts only its own rows, so it can run alongside real data.
 
 ## First Admin
 1. Supabase dashboard → Authentication → Users → Add user (tick *Auto Confirm User*).
